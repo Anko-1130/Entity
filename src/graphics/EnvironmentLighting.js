@@ -25,13 +25,15 @@ export class EnvironmentLighting {
 
     this.sky = atmosphere.sky.clone();
     this.galaxy = atmosphere.galaxy.clone();
+    this.clouds = atmosphere.clouds.clone();
     this.moon = new Mesh(
       atmosphere.moon.geometry,
       new MeshBasicMaterial({ color: 0x8292ad, toneMapped: false }),
     );
     this.sky.frustumCulled = false;
     this.galaxy.frustumCulled = false;
-    this.captureScene.add(this.sky, this.galaxy, this.moon);
+    this.clouds.frustumCulled = false;
+    this.captureScene.add(this.sky, this.clouds, this.galaxy, this.moon);
 
     this.pmrem = new PMREMGenerator(renderer);
     this.pmrem.compileCubemapShader();
@@ -44,6 +46,8 @@ export class EnvironmentLighting {
 
     // Sync the moon's orbital position. Sky and galaxy share animated uniforms
     // with the visible atmosphere, but the expensive filtered map is explicit.
+    this.clouds.material.uniforms.uSunDirection.value.copy(this.atmosphere.sunDirection);
+    this.clouds.material.uniforms.uTime.value = this.atmosphere.time;
     this.moon.position.copy(this.atmosphere.moon.position);
     this.moon.quaternion.copy(this.atmosphere.moon.quaternion);
     this.moon.scale.copy(this.atmosphere.moon.scale);

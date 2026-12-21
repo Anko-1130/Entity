@@ -53,7 +53,7 @@ const waterMaterial = new MeshPhysicalMaterial({
   color: 0x38566b, roughness: 0.19, metalness: 0.42,
   clearcoat: 1.0, clearcoatRoughness: 0.075, envMapIntensity: 1.85,
 });
-waterMaterial.onBeforeCompile = (shader) => {
+const applyWaterRippleShader = (shader) => {
   shader.uniforms.uEntityWaterTime = { value: 0 };
   waterTimeUniform = shader.uniforms.uEntityWaterTime;
   shader.vertexShader = shader.vertexShader.replace(
@@ -79,6 +79,14 @@ floor.rotation.x = -Math.PI / 2;
 
 floor.position.y = -0.08;
 engine.add(floor);
+
+// CSM.setupMaterial installs its own shader hook. Compose our water-normal
+// modification after that hook so cascaded shadows and ripples both survive.
+const csmWaterCompile = waterMaterial.onBeforeCompile;
+waterMaterial.onBeforeCompile = function (shader, renderer) {
+  csmWaterCompile.call(this, shader, renderer);
+  applyWaterRippleShader(shader);
+};
 
 // Layered distant ridgelines give the sky a readable horizon: painterly colour
 // planes sit behind physically lit foreground forms, balancing anime and realism.

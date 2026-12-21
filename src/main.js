@@ -147,7 +147,7 @@ window.addEventListener('beforeunload', () => {
   engine.dispose();
 }, { once: true });
 
-engine.start();
+// Build the atmosphere's GGX-prefiltered reflection map once at load time.\n// Call engine.refreshEnvironment() after major sun / sky changes.\nengine.refreshEnvironment();\n\nengine.start();
 
 if (import.meta.env.DEV) {
   window.entityEngine = engine;

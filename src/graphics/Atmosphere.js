@@ -67,6 +67,75 @@ const STAR_FRAGMENT = /* glsl */`
   }
 `;
 
+
+const ATMOSPHERE_OVERLAY_VERTEX = /* glsl */`
+  varying vec3 vDirection;
+  void main() {
+    vDirection = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position.z = gl_Position.w;
+  }
+`;
+
+const SKY_GRADE_FRAGMENT = /* glsl */`
+  precision highp float;
+  varying vec3 vDirection;
+  uniform vec3 uSunDirection;
+  uniform float uMode;
+
+  void main() {
+    vec3 d = normalize(vDirection);
+    float sunY = uSunDirection.y;
+    float twilight = exp(-pow((sunY - 0.055) / 0.24, 2.0));
+    float daylight = smoothstep(0.10, 0.48, sunY);
+    float night = 1.0 - smoothstep(-0.12, 0.12, sunY);
+    float horizon = exp(-pow((d.y - 0.055) / 0.23, 2.0));
+    float upper = smoothstep(0.04, 0.92, d.y);
+
+    vec3 zenithNight = vec3(0.018, 0.030, 0.105);
+    vec3 zenithTwilight = vec3(0.105, 0.105, 0.30);
+    vec3 zenithDay = vec3(0.115, 0.31, 0.62);
+    vec3 horizonNight = vec3(0.075, 0.105, 0.22);
+    vec3 horizonTwilight = vec3(0.92, 0.29, 0.20);
+    vec3 horizonDay = vec3(0.64, 0.76, 0.88);
+
+    vec3 zenith = mix(zenithNight, zenithTwilight, twilight);
+    zenith = mix(zenith, zenithDay, daylight);
+    vec3 horizonColor = mix(horizonNight, horizonTwilight, twilight);
+    horizonColor = mix(horizonColor, horizonDay, daylight);
+    vec3 color = mix(horizonColor, zenith, upper * 0.92);
+    float twilightBand = twilight * exp(-pow((d.y - 0.18) / 0.25, 2.0));
+    color += vec3(0.42, 0.13, 0.20) * twilightBand * 0.18;
+    float alpha = (0.11 + horizon * 0.28 + twilightBand * 0.10) * (1.0 - night * 0.22);
+    alpha *= mix(0.72, 1.0, uMode);
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.46));
+  }
+`;
+
+const SUN_GLOW_FRAGMENT = /* glsl */`
+  precision highp float;
+  varying vec3 vDirection;
+  uniform vec3 uSunDirection;
+  uniform float uSunVisibility;
+
+  void main() {
+    vec3 d = normalize(vDirection);
+    float cosine = clamp(dot(d, normalize(uSunDirection)), -1.0, 1.0);
+    float angle = acos(cosine);
+    float core = exp(-pow(angle / 0.010, 2.0));
+    float innerHalo = exp(-angle * 34.0) * 0.42;
+    float outerHalo = exp(-angle * 8.5) * 0.13;
+    float horizonBloom = exp(-angle * 3.0) * 0.035;
+    float visibility = uSunVisibility;
+    float twilight = 1.0 - smoothstep(0.12, 0.48, uSunDirection.y);
+    vec3 warm = vec3(1.0, 0.40, 0.19);
+    vec3 daylight = vec3(0.72, 0.84, 1.0);
+    vec3 tint = mix(warm, daylight, 1.0 - twilight * 0.86);
+    float glow = (core * 1.7 + innerHalo + outerHalo + horizonBloom) * visibility;
+    gl_FragColor = vec4(tint * glow, clamp(glow * 0.8, 0.0, 0.92));
+  }
+`;
+
 const CLOUD_VERTEX = /* glsl */`
   varying vec3 vDirection;
   void main() {
@@ -82,49 +151,82 @@ const CLOUD_FRAGMENT = /* glsl */`
   uniform float uTime;
   uniform float uCoverage;
   uniform float uDepth;
+  uniform float uLayer;
   uniform vec3 uSunDirection;
 
   float hash31(vec3 p) {
-    p=fract(p*0.1031); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z);
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
   }
   float noise3(vec3 p) {
-    vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-    float a=hash31(i), b=hash31(i+vec3(1,0,0));
-    float c=hash31(i+vec3(0,1,0)), d=hash31(i+vec3(1,1,0));
-    float e=hash31(i+vec3(0,0,1)), f1=hash31(i+vec3(1,0,1));
-    float g=hash31(i+vec3(0,1,1)), h=hash31(i+vec3(1,1,1));
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash31(i);
+    float b = hash31(i + vec3(1.0, 0.0, 0.0));
+    float c = hash31(i + vec3(0.0, 1.0, 0.0));
+    float d = hash31(i + vec3(1.0, 1.0, 0.0));
+    float e = hash31(i + vec3(0.0, 0.0, 1.0));
+    float f1 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float g = hash31(i + vec3(0.0, 1.0, 1.0));
+    float h = hash31(i + vec3(1.0, 1.0, 1.0));
     return mix(mix(mix(a,b,f.x),mix(c,d,f.x),f.y),
                mix(mix(e,f1,f.x),mix(g,h,f.x),f.y),f.z);
   }
   float fbm(vec3 p) {
-    float n=0.0, a=0.52;
-    for(int i=0;i<5;i++){ n+=a*noise3(p); p=p*2.02+13.1; a*=0.5; }
-    return n;
+    float sum = 0.0;
+    float amplitude = 0.55;
+    for (int i = 0; i < 4; i++) {
+      sum += amplitude * noise3(p);
+      p = p * 2.02 + 13.17;
+      amplitude *= 0.5;
+    }
+    return sum;
   }
+
   void main() {
-    vec3 d=normalize(vDirection);
-    float depth=max(0.35,uDepth);
-    vec3 drift=vec3(uTime*0.010, uTime*0.0018, -uTime*0.006);
-    float broad=fbm(d*(5.0+depth*3.0)+drift);
-    float detail=fbm(d*(18.0+depth*12.0)-drift*1.7);
-    float wisps=fbm(d*34.0+drift*2.3);
-    float field=broad*0.62+detail*0.27+wisps*0.11;
-    float threshold=0.62-uCoverage*0.34;
-    float body=smoothstep(threshold,threshold+0.13,field);
-    float edge=smoothstep(threshold-0.04,threshold+0.20,field);
-    float horizonFade=smoothstep(-0.22,-0.015,d.y)*0.82+0.18;
-    float verticalFade=1.0-smoothstep(0.72,0.98,d.y)*0.34;
-    float alpha=body*edge*horizonFade*verticalFade*(0.24+uCoverage*0.72);
-    vec3 sun=normalize(uSunDirection);
-    float forward=max(dot(normalize(d+sun*0.28),sun),0.0);
-    float silver=pow(forward,5.0);
-    float sunset=smoothstep(-0.08,0.18,sun.y)*(1.0-smoothstep(0.18,0.42,sun.y));
-    vec3 shadowColor=mix(vec3(0.19,0.27,0.39),vec3(0.18,0.16,0.27),sunset);
-    vec3 lightColor=mix(vec3(0.78,0.86,0.96),vec3(1.0,0.48,0.30),sunset);
-    vec3 color=mix(shadowColor,lightColor,clamp(0.18+silver*1.6+max(d.y,0.0)*0.18,0.0,1.0));
-    color*=0.92+detail*0.18;
-    gl_FragColor=vec4(color,clamp(alpha,0.0,0.78));
-  }
+    vec3 d = normalize(vDirection);
+    vec3 sun = normalize(uSunDirection);
+    float depth = max(0.35, uDepth);
+    float upperLayer = step(0.5, uLayer);
+    float scale = mix(5.4, 9.8, upperLayer) + depth * mix(2.4, 4.2, upperLayer);
+    vec3 drift = vec3(uTime * 0.007, uTime * 0.0016, -uTime * 0.0045);
+    vec3 p = d * scale * depth + drift * mix(1.0, 1.65, upperLayer);
+
+    vec3 warp = vec3(
+      noise3(p * 0.62 + vec3(2.1, 0.0, 0.0)),
+      noise3(p * 0.62 + vec3(0.0, 3.7, 0.0)),
+      noise3(p * 0.62 + vec3(0.0, 0.0, 5.3))
+    ) - 0.5;
+    float body = fbm(p + warp * mix(1.35, 0.7, upperLayer));
+    float detail = noise3(p * mix(3.2, 5.8, upperLayer) - drift);
+    float erosion = noise3(p * mix(6.0, 9.0, upperLayer) + drift * 1.8);
+    float field = body * 0.78 + detail * 0.16 + erosion * 0.06;
+
+    float threshold = mix(0.585, 0.665, upperLayer) - uCoverage * mix(0.30, 0.20, upperLayer);
+    float density = smoothstep(threshold, threshold + mix(0.18, 0.13, upperLayer), field);
+    float edge = smoothstep(0.03, 0.34, density) * (1.0 - smoothstep(0.78, 1.0, density) * 0.16);
+    float horizonFade = smoothstep(-0.23, -0.005, d.y);
+    float zenithFade = 1.0 - smoothstep(0.72, 0.99, d.y) * 0.42;
+    float layerOpacity = mix(0.74, 0.30, upperLayer);
+    float alpha = density * edge * horizonFade * zenithFade * layerOpacity;
+    alpha *= 0.18 + uCoverage * mix(0.78, 0.36, upperLayer);
+
+    // A cheap directional density probe approximates self-shadowing without a volume ray march.
+    float sunProbe = noise3(p - sun * (0.22 + 0.10 * depth));
+    float selfShadow = smoothstep(0.26, 0.72, sunProbe);
+    float viewSun = max(dot(d, sun), 0.0);
+    float forwardScatter = pow(viewSun, mix(7.0, 11.0, upperLayer));
+    float rim = pow(1.0 - density, 2.2) * forwardScatter;
+    float sunset = smoothstep(-0.08, 0.18, sun.y) * (1.0 - smoothstep(0.18, 0.42, sun.y));
+    vec3 deepShadow = mix(vec3(0.075, 0.105, 0.17), vec3(0.16, 0.105, 0.16), sunset);
+    vec3 cloudBase = mix(vec3(0.32, 0.40, 0.52), vec3(0.45, 0.25, 0.25), sunset);
+    vec3 sunlit = mix(vec3(0.90, 0.94, 1.0), vec3(1.0, 0.54, 0.34), sunset);
+    float diffuse = clamp(0.18 + selfShadow * 0.62 + forwardScatter * 0.14, 0.0, 1.0);
+    vec3 color = mix(deepShadow, cloudBase, diffuse);
+    color = mix(color, sunlit, clamp(rim * 1.65, 0.0, 0.86));
+    color *= mix(0.92, 1.06, detail);
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, mix(0.80, 0.38, upperLayer)));
 `;
 
 /** Physically scattered sky plus a layered, depth-shaped procedural cloud shell. */

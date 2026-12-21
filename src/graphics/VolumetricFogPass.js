@@ -236,6 +236,7 @@ export class VolumetricFogPass {
       u.uCloudTime.value = atmosphere.time;
       u.uCloudInnerRadius.value = atmosphere.radius * 0.78;
       u.uCloudOuterRadius.value = atmosphere.radius * 0.90;
+      u.uCloudSteps.value = window.innerWidth <= 900 ? 6 : 10;
     }
   }
 

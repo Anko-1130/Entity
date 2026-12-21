@@ -151,7 +151,17 @@ floor.userData.lastReflectionFrame = -1;
 floor.onBeforeRender = function (renderer, scene, camera) {
   if (this.userData.lastReflectionFrame === engine.elapsed) return;
   this.userData.lastReflectionFrame = engine.elapsed;
-  reflectorOnBeforeRender.call(this, renderer, scene, camera);
+  const cloudVisibility = engine.atmosphere.cloudLayers.map((layer) => layer.visible);
+  // The main view uses volumetric clouds in the post pass. Enable the matching
+  // procedural cloud shells only while rendering the mirrored scene.
+  engine.atmosphere.cloudLayers.forEach((layer) => { layer.visible = true; });
+  try {
+    reflectorOnBeforeRender.call(this, renderer, scene, camera);
+  } finally {
+    engine.atmosphere.cloudLayers.forEach((layer, index) => {
+      layer.visible = cloudVisibility[index];
+    });
+  }
 };
 // Layered distant ridgelines give the sky a readable horizon: painterly colour
 // planes sit behind physically lit foreground forms, balancing anime and realism.

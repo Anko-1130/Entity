@@ -9,7 +9,7 @@ import {
 /**
  * Static atmospheric image-based lighting.
  *
- * Captures only the procedural sky, galaxy and moon into a GGX-filtered PMREM.
+ * Captures the procedural sky layers plus selected horizon meshes into a GGX-filtered PMREM.
  * This gives metallic / clearcoat surfaces a useful specular environment while
  * keeping the capture out of the per-frame render path. Call capture() after
  * major sky or sun changes; do not regenerate it every frame.
@@ -24,16 +24,23 @@ export class EnvironmentLighting {
     this.captureScene.background = new Color(0x02040a);
 
     this.sky = atmosphere.sky.clone();
+    this.skyGrade = atmosphere.skyGrade.clone();
+    this.sunGlow = atmosphere.sunGlow.clone();
     this.galaxy = atmosphere.galaxy.clone();
     this.clouds = atmosphere.clouds.clone();
+    this.cloudHigh = atmosphere.cloudHigh.clone();
     this.moon = new Mesh(
       atmosphere.moon.geometry,
       new MeshBasicMaterial({ color: 0x8292ad, toneMapped: false }),
     );
     this.sky.frustumCulled = false;
+    this.skyGrade.frustumCulled = false;
+    this.sunGlow.frustumCulled = false;
     this.galaxy.frustumCulled = false;
     this.clouds.frustumCulled = false;
-    this.captureScene.add(this.sky, this.clouds, this.galaxy, this.moon);
+    this.cloudHigh.frustumCulled = false;
+    this.captureScene.add(this.sky, this.skyGrade, this.galaxy, this.sunGlow, this.clouds, this.cloudHigh, this.moon);
+    this.reflectionObjects = [];
 
     this.pmrem = new PMREMGenerator(renderer);
     this.pmrem.compileCubemapShader();
@@ -41,13 +48,34 @@ export class EnvironmentLighting {
     this.disposed = false;
   }
 
+  /**
+   * Add horizon silhouettes to the reflection capture without including the
+   * reflective water plane itself (which would create recursive feedback).
+   * Meshes share their live materials so preset color changes stay in sync.
+   */
+  setReflectionObjects(objects = []) {
+    for (const object of this.reflectionObjects) this.captureScene.remove(object);
+    this.reflectionObjects.length = 0;
+    for (const source of objects) {
+      if (!source?.isMesh || !source.geometry || !source.material) continue;
+      const reflected = source.clone();
+      reflected.castShadow = false;
+      reflected.receiveShadow = false;
+      reflected.frustumCulled = false;
+      this.captureScene.add(reflected);
+      this.reflectionObjects.push(reflected);
+    }
+  }
+
   capture() {
     if (this.disposed) throw new Error('EnvironmentLighting has been disposed.');
 
     // Sync the moon's orbital position. Sky and galaxy share animated uniforms
     // with the visible atmosphere, but the expensive filtered map is explicit.
-    this.clouds.material.uniforms.uSunDirection.value.copy(this.atmosphere.sunDirection);
-    this.clouds.material.uniforms.uTime.value = this.atmosphere.time;
+    for (const layer of [this.clouds, this.cloudHigh]) {
+      layer.material.uniforms.uSunDirection.value.copy(this.atmosphere.sunDirection);
+      layer.material.uniforms.uTime.value = this.atmosphere.time;
+    }
     this.moon.position.copy(this.atmosphere.moon.position);
     this.moon.quaternion.copy(this.atmosphere.moon.quaternion);
     this.moon.scale.copy(this.atmosphere.moon.scale);
@@ -89,5 +117,6 @@ export class EnvironmentLighting {
     this.pmrem.dispose();
     this.moon.material.dispose();
     this.captureScene.clear();
+    this.reflectionObjects.length = 0;
   }
 }

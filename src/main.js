@@ -17,6 +17,7 @@ import {
   Vector3,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { Engine } from './Engine.js';
 import { WorldInspector } from './ui/WorldInspector.ts';
 
@@ -48,53 +49,111 @@ controls.maxDistance = 90;
 controls.maxPolarAngle = Math.PI * 0.49;
 
 // The world is a permanent sky-dome: UI panels float above this canvas only.
-let waterTimeUniform = null;
-const waterMaterial = new MeshPhysicalMaterial({
-  color: 0x496c82, roughness: 0.17, metalness: 0.0,
-  ior: 1.333,
-  clearcoat: 1.0, clearcoatRoughness: 0.12, envMapIntensity: 2.65,
+// Full-scene planar reflection: the mirrored camera sees every scene object,
+// including objects outside the main camera's current screen-space view.
+const waterShader = {
+  name: 'Entity.PlanarWater',
+  uniforms: {
+    color: { value: null },
+    tDiffuse: { value: null },
+    textureMatrix: { value: null },
+    uTime: { value: 0 },
+    uRoughness: { value: 0.17 },
+    uReflectionStrength: { value: 2.65 },
+    uSunDirection: { value: new Vector3(0.66, 0.075, -0.74).normalize() },
+  },
+  vertexShader: /* glsl */`
+    uniform mat4 textureMatrix;
+    uniform float uTime;
+    varying vec4 vUv;
+    varying vec3 vWorldPosition;
+    varying vec3 vWorldNormal;
+    varying vec2 vWaterCoord;
+    void main() {
+      vec3 transformed = position;
+      float waveA = sin(position.x * 0.115 + uTime * 0.72);
+      float waveB = cos(position.y * 0.087 - uTime * 0.51);
+      float waveC = sin((position.x + position.y) * 0.19 + uTime * 0.34);
+      transformed.z += waveA * 0.045 + waveB * 0.035 + waveC * 0.018;
+      float slopeX = 0.045 * 0.115 * cos(position.x * 0.115 + uTime * 0.72)
+        + 0.018 * 0.19 * cos((position.x + position.y) * 0.19 + uTime * 0.34);
+      float slopeY = -0.035 * 0.087 * sin(position.y * 0.087 - uTime * 0.51)
+        + 0.018 * 0.19 * cos((position.x + position.y) * 0.19 + uTime * 0.34);
+      vUv = textureMatrix * vec4(transformed, 1.0);
+      vWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      vWorldNormal = normalize(mat3(modelMatrix) * vec3(-slopeX, -slopeY, 1.0));
+      vWaterCoord = position.xy;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 color;
+    uniform sampler2D tDiffuse;
+    uniform vec3 cameraPosition;
+    uniform float uRoughness;
+    uniform float uReflectionStrength;
+    uniform vec3 uSunDirection;
+    varying vec4 vUv;
+    varying vec3 vWorldPosition;
+    varying vec3 vWorldNormal;
+    varying vec2 vWaterCoord;
+    void main() {
+      vec3 N = normalize(vWorldNormal);
+      vec3 V = normalize(cameraPosition - vWorldPosition);
+      float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+      vec2 ripple = vec2(
+        sin(vWaterCoord.x * 0.115 + vWaterCoord.y * 0.07),
+        cos(vWaterCoord.y * 0.087 - vWaterCoord.x * 0.05)
+      ) * (0.0015 + uRoughness * 0.004);
+      vec4 projected = vUv;
+      projected.xy += ripple * projected.w;
+      vec2 spread = vec2(uRoughness * 0.010) * projected.w;
+      vec3 reflected = texture2DProj(tDiffuse, projected).rgb * 0.48;
+      reflected += texture2DProj(tDiffuse, projected + vec4(spread.x, 0.0, 0.0, 0.0)).rgb * 0.13;
+      reflected += texture2DProj(tDiffuse, projected - vec4(spread.x, 0.0, 0.0, 0.0)).rgb * 0.13;
+      reflected += texture2DProj(tDiffuse, projected + vec4(0.0, spread.y, 0.0, 0.0)).rgb * 0.13;
+      reflected += texture2DProj(tDiffuse, projected - vec4(0.0, spread.y, 0.0, 0.0)).rgb * 0.13;
+      vec3 waterBase = vec3(0.018, 0.075, 0.105);
+      float reflection = clamp(fresnel * uReflectionStrength, 0.0, 0.98);
+      float sunGlint = pow(max(dot(reflect(-normalize(uSunDirection), N), V), 0.0), 72.0);
+      vec3 result = mix(waterBase, reflected, reflection);
+      result += vec3(1.0, 0.49, 0.25) * sunGlint * 0.08;
+      gl_FragColor = vec4(result, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+};
+const reflectionSize = window.innerWidth <= 900 ? 640 : 1024;
+const floor = new Reflector(new PlaneGeometry(160, 160, 96, 96), {
+  shader: waterShader,
+  textureWidth: reflectionSize,
+  textureHeight: Math.round(reflectionSize * window.innerHeight / Math.max(window.innerWidth, 1)),
+  clipBias: 0.002,
+  multisample: 0,
 });
-const applyWaterRippleShader = (shader) => {
-  shader.uniforms.uEntityWaterTime = { value: 0 };
-  waterTimeUniform = shader.uniforms.uEntityWaterTime;
-  shader.vertexShader = shader.vertexShader.replace(
-    '#include <common>',
-    '#include <common>\nuniform float uEntityWaterTime;',
-  );
-  shader.vertexShader = shader.vertexShader.replace(
-    '#include <begin_vertex>',
-    `#include <begin_vertex>
-      float entityWaveA = sin(position.x * 0.115 + uEntityWaterTime * 0.72);
-      float entityWaveB = cos(position.y * 0.087 - uEntityWaterTime * 0.51);
-      float entityWaveC = sin((position.x + position.y) * 0.19 + uEntityWaterTime * 0.34);
-      transformed.z += entityWaveA * 0.045 + entityWaveB * 0.035 + entityWaveC * 0.018;`,
-  );
-  shader.vertexShader = shader.vertexShader.replace(
-    '#include <beginnormal_vertex>',
-    `#include <beginnormal_vertex>
-      float entitySlopeX = 0.045 * 0.115 * cos(position.x * 0.115 + uEntityWaterTime * 0.72)
-        + 0.018 * 0.19 * cos((position.x + position.y) * 0.19 + uEntityWaterTime * 0.34);
-      float entitySlopeY = -0.035 * 0.087 * sin(position.y * 0.087 - uEntityWaterTime * 0.51)
-        + 0.018 * 0.19 * cos((position.x + position.y) * 0.19 + uEntityWaterTime * 0.34);
-      objectNormal = normalize(vec3(-entitySlopeX, -entitySlopeY, 1.0));`,
-  );
-};
-waterMaterial.customProgramCacheKey = () => 'entity-water-ripple-v1';
-const floor = new Mesh(new PlaneGeometry(160, 160, 96, 96), waterMaterial);
 floor.rotation.x = -Math.PI / 2;
-
 floor.position.y = -0.08;
-engine.add(floor);
-engine.graphics.ssrPass.selects = [floor];
-
-// CSM.setupMaterial installs its own shader hook. Compose our water-normal
-// modification after that hook so cascaded shadows and ripples both survive.
-const csmWaterCompile = waterMaterial.onBeforeCompile;
-waterMaterial.onBeforeCompile = function (shader, renderer) {
-  csmWaterCompile.call(this, shader, renderer);
-  applyWaterRippleShader(shader);
+floor.material.uniforms.uTime.value = 0;
+const waterMaterial = {
+  get roughness() { return floor.material.uniforms.uRoughness.value; },
+  set roughness(value) { floor.material.uniforms.uRoughness.value = value; },
+  get clearcoatRoughness() { return floor.material.uniforms.uRoughness.value; },
+  set clearcoatRoughness(value) { floor.material.uniforms.uRoughness.value = Math.max(0.04, Math.min(0.65, (value - 0.025) / 0.55)); },
+  get envMapIntensity() { return floor.material.uniforms.uReflectionStrength.value; },
+  set envMapIntensity(value) { floor.material.uniforms.uReflectionStrength.value = value; },
 };
+engine.add(floor);
 
+// The render pipeline may render the scene several times per frame for HDR,
+// AO and fog. Update the expensive planar capture once per simulation frame.
+const reflectorOnBeforeRender = floor.onBeforeRender;
+floor.userData.lastReflectionFrame = -1;
+floor.onBeforeRender = function (renderer, scene, camera) {
+  if (this.userData.lastReflectionFrame === engine.elapsed) return;
+  this.userData.lastReflectionFrame = engine.elapsed;
+  reflectorOnBeforeRender.call(this, renderer, scene, camera);
+};
 // Layered distant ridgelines give the sky a readable horizon: painterly colour
 // planes sit behind physically lit foreground forms, balancing anime and realism.
 function addMountainLayer(z, baseY, peaks, material) {
@@ -241,6 +300,8 @@ engine.setFrameHook((dt, elapsed) => {
     controls.target.add(move);
   }
 
+  floor.material.uniforms.uTime.value = elapsed;
+  floor.material.uniforms.uSunDirection.value.copy(engine.atmosphere.sunDirection);
   worldInspector.update(elapsed);
 });
 

@@ -235,6 +235,55 @@ const CLOUD_FRAGMENT = /* glsl */`
     gl_FragColor = vec4(color, clamp(alpha, 0.0, mix(0.80, 0.38, upperLayer)));
 `;
 
+const CLOUD_HIGH_FRAGMENT = /* glsl */`
+  precision highp float;
+  varying vec3 vDirection;
+  uniform float uTime;
+  uniform float uCoverage;
+  uniform float uDepth;
+  uniform vec3 uSunDirection;
+
+  float hash31(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
+  float noise3(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash31(i), b = hash31(i + vec3(1.0,0.0,0.0));
+    float c = hash31(i + vec3(0.0,1.0,0.0)), d = hash31(i + vec3(1.0,1.0,0.0));
+    float e = hash31(i + vec3(0.0,0.0,1.0)), f1 = hash31(i + vec3(1.0,0.0,1.0));
+    float g = hash31(i + vec3(0.0,1.0,1.0)), h = hash31(i + vec3(1.0,1.0,1.0));
+    return mix(mix(mix(a,b,f.x),mix(c,d,f.x),f.y),
+               mix(mix(e,f1,f.x),mix(g,h,f.x),f.y),f.z);
+  }
+  float fbm(vec3 p) {
+    float sum = 0.0, amplitude = 0.58;
+    for (int i=0;i<3;i++) { sum += amplitude * noise3(p); p=p*2.03+11.7; amplitude*=0.5; }
+    return sum;
+  }
+  void main() {
+    vec3 d = normalize(vDirection);
+    vec3 sun = normalize(uSunDirection);
+    vec3 drift = vec3(uTime*0.009, uTime*0.002, -uTime*0.006);
+    vec3 p = d * (10.5 + uDepth*4.5) + drift;
+    float broad = fbm(p);
+    float wisps = noise3(d*(31.0 + uDepth*9.0) - drift*1.8);
+    float field = broad*0.78 + wisps*0.22;
+    float threshold = 0.55 - uCoverage*0.18;
+    float density = smoothstep(threshold, threshold+0.20, field);
+    float horizonFade = smoothstep(-0.16, 0.025, d.y);
+    float alpha = density * horizonFade * (1.0-smoothstep(0.80,0.98,d.y)) * 0.24;
+    float forward = pow(max(dot(d,sun),0.0),12.0);
+    float twilight = smoothstep(-0.08,0.18,sun.y) * (1.0-smoothstep(0.18,0.42,sun.y));
+    vec3 shade = mix(vec3(0.22,0.31,0.46),vec3(0.26,0.19,0.25),twilight);
+    vec3 light = mix(vec3(0.76,0.86,1.0),vec3(1.0,0.62,0.44),twilight);
+    vec3 color = mix(shade,light,clamp(0.32+forward*1.5+density*0.12,0.0,1.0));
+    gl_FragColor = vec4(color, clamp(alpha,0.0,0.30));
+  }
+`;
+
 /** Physically scattered sky plus a layered, depth-shaped procedural cloud shell. */
 export class Atmosphere {
   constructor(scene, { radius = 1800, turbidity = 2.2, rayleigh = 1.8 } = {}) {
@@ -304,7 +353,7 @@ export class Atmosphere {
             uSunDirection: { value: this.sunDirection.clone() },
           },
           vertexShader: CLOUD_VERTEX,
-          fragmentShader: CLOUD_FRAGMENT,
+          fragmentShader: layer === 0 ? CLOUD_FRAGMENT : CLOUD_HIGH_FRAGMENT,
           side: BackSide,
           transparent: true,
           depthWrite: false,

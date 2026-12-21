@@ -433,7 +433,7 @@ body.ui-hidden .inspector { transform: translateX(16px); }
 body.ui-hidden { cursor: none; }
 body.ui-hidden #viewport { cursor: default; }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .topbar {
     inset: max(10px, env(safe-area-inset-top)) 10px auto 10px;
     align-items: flex-start;

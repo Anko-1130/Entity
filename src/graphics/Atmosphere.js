@@ -144,6 +144,63 @@ export class Atmosphere {
     this.galaxy.material.uniforms.uTime.value = this.time;
   }
 
+  /**
+   * Named light environments are static presets; camera and world rendering
+   * remain continuous while sun/sky radiometry changes in-place.
+   */
+  setPreset(name) {
+    const presets = {
+      day: {
+        sun: [0.36, 0.78, -0.51],
+        turbidity: 2.0, rayleigh: 1.8, mie: 0.0048,
+        clouds: 0.34, cloudDensity: 0.42, moonEmissive: 0.08,
+        moonVisible: false,
+      },
+      dusk: {
+        sun: [0.65, 0.15, -0.74],
+        turbidity: 5.4, rayleigh: 2.35, mie: 0.009,
+        clouds: 0.47, cloudDensity: 0.58, moonEmissive: 0.18,
+        moonVisible: false,
+      },
+      night: {
+        sun: [0.45, -0.28, -0.85],
+        turbidity: 2.6, rayleigh: 1.05, mie: 0.0018,
+        clouds: 0.28, cloudDensity: 0.34, moonEmissive: 0.68,
+        moonVisible: true,
+      },
+    };
+    const preset = presets[name];
+    if (!preset) throw new RangeError(`Unknown atmosphere preset: ${name}`);
+
+    this.currentPreset = name;
+    this.sky.material.uniforms.turbidity.value = preset.turbidity;
+    this.sky.material.uniforms.rayleigh.value = preset.rayleigh;
+    this.sky.material.uniforms.mieCoefficient.value = preset.mie;
+    this.sky.material.uniforms.cloudCoverage.value = preset.clouds;
+    this.sky.material.uniforms.cloudDensity.value = preset.cloudDensity;
+    this.moon.material.emissiveIntensity = preset.moonEmissive;
+    this.moon.visible = preset.moonVisible;
+    this.setSunDirection(new Vector3(...preset.sun));
+    return preset;
+  }
+
+  setSunHeight(height) {
+    const y = Math.max(-0.999, Math.min(0.999, height));
+    const horizontal = Math.hypot(this.sunDirection.x, this.sunDirection.z) || 1;
+    const scale = Math.sqrt(1 - y * y) / horizontal;
+    this.setSunDirection(new Vector3(
+      this.sunDirection.x * scale,
+      y,
+      this.sunDirection.z * scale,
+    ));
+  }
+
+  setCloudCoverage(amount) {
+    const value = Math.max(0, Math.min(1, amount));
+    this.sky.material.uniforms.cloudCoverage.value = value;
+    this.sky.material.uniforms.cloudDensity.value = 0.25 + value * 0.72;
+  }
+
   setSunDirection(direction) {
     this.sunDirection.copy(direction).normalize();
     this.galaxy.material.uniforms.uVisibility.value =

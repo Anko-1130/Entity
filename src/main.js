@@ -50,8 +50,9 @@ controls.maxPolarAngle = Math.PI * 0.49;
 // The world is a permanent sky-dome: UI panels float above this canvas only.
 let waterTimeUniform = null;
 const waterMaterial = new MeshPhysicalMaterial({
-  color: 0x38566b, roughness: 0.19, metalness: 0.42,
-  clearcoat: 1.0, clearcoatRoughness: 0.075, envMapIntensity: 1.85,
+  color: 0x496c82, roughness: 0.17, metalness: 0.08,
+  ior: 1.333, reflectivity: 0.28,
+  clearcoat: 1.0, clearcoatRoughness: 0.12, envMapIntensity: 2.65,
 });
 const applyWaterRippleShader = (shader) => {
   shader.uniforms.uEntityWaterTime = { value: 0 };
@@ -61,16 +62,21 @@ const applyWaterRippleShader = (shader) => {
     '#include <common>\nuniform float uEntityWaterTime;',
   );
   shader.vertexShader = shader.vertexShader.replace(
-    '#include <beginnormal_vertex>',
-    `#include <beginnormal_vertex>
+    '#include <begin_vertex>',
+    `#include <begin_vertex>
       float entityWaveA = sin(position.x * 0.115 + uEntityWaterTime * 0.72);
       float entityWaveB = cos(position.y * 0.087 - uEntityWaterTime * 0.51);
       float entityWaveC = sin((position.x + position.y) * 0.19 + uEntityWaterTime * 0.34);
-      objectNormal = normalize(objectNormal + vec3(
-        entityWaveA * 0.028 + entityWaveC * 0.012,
-        entityWaveB * 0.024 - entityWaveC * 0.010,
-        0.0
-      ));`,
+      transformed.z += entityWaveA * 0.045 + entityWaveB * 0.035 + entityWaveC * 0.018;`,
+  );
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <beginnormal_vertex>',
+    `#include <beginnormal_vertex>
+      float entitySlopeX = 0.045 * 0.115 * cos(position.x * 0.115 + uEntityWaterTime * 0.72)
+        + 0.018 * 0.19 * cos((position.x + position.y) * 0.19 + uEntityWaterTime * 0.34);
+      float entitySlopeY = -0.035 * 0.087 * sin(position.y * 0.087 - uEntityWaterTime * 0.51)
+        + 0.018 * 0.19 * cos((position.x + position.y) * 0.19 + uEntityWaterTime * 0.34);
+      objectNormal = normalize(vec3(-entitySlopeX, -entitySlopeY, 1.0));`,
   );
 };
 waterMaterial.customProgramCacheKey = () => 'entity-water-ripple-v1';
@@ -119,6 +125,7 @@ const mountainNear = addMountainLayer(-82, -12, [
   [-3, -2], [24, 10], [48, 1], [73, 12], [98, 0], [126, 7], [160, -1],
 ], 0x263344);
 const mountainMaterials = [mountainFar.material, mountainMid.material, mountainNear.material];
+engine.environmentLighting.setReflectionObjects([mountainFar, mountainMid, mountainNear]);
 
 const waterlineRingMaterial = new MeshStandardMaterial({
   color: 0x24516b, emissive: 0x1e7195, emissiveIntensity: 0.72,

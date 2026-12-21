@@ -193,6 +193,9 @@ export class Atmosphere {
       y,
       this.sunDirection.z * scale,
     ));
+    const lunarFactor = Math.max(0, Math.min(1, (0.24 - y) / 0.42));
+    this.moon.visible = lunarFactor > 0.38;
+    this.moon.material.emissiveIntensity = 0.08 + lunarFactor * 0.62;
   }
 
   setCloudCoverage(amount) {

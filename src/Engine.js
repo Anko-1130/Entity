@@ -97,7 +97,7 @@ export class Engine {
     this.frameHook?.(dt, this.elapsed);
     this.world.update(dt);
     this.atmosphere.update(dt);
-    this.graphics.render(dt, this.atmosphere.sunDirection);
+    this.graphics.render(dt, this.atmosphere.sunDirection, this.atmosphere);
     this.gi?.update(dt);
     if (now - this.lastHudUpdate >= 160) {
       this.#updateHud();

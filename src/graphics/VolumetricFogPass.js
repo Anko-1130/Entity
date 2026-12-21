@@ -172,10 +172,24 @@ const shader = {
           float density = shape * uCloudDensity;
           float sampleOptical = density * cloudStep;
           float alpha = 1.0 - exp(-sampleOptical);
-          float selfShadow = smoothstep(0.36, 0.72,
-            cloudNoise3(noiseP - normalize(uSunDirection) * 0.9));
-          float silverLining = pow(max(dot(-rayDir, normalize(uSunDirection)), 0.0), 5.0);
-          float lighting = 0.24 + selfShadow * 0.42 + silverLining * phase * 0.08;
+          // Short secondary light march estimates direct-sun extinction
+          // through the cloud body; a low-order ambient term approximates
+          // energy returned by unresolved multiple scattering.
+          float sunOpticalDepth = 0.0;
+          vec3 sunDir = normalize(uSunDirection);
+          for (int lightStep = 0; lightStep < 3; lightStep++) {
+            vec3 lightP = worldP + sunDir * (24.0 + float(lightStep) * 34.0);
+            vec3 lightNoiseP = lightP * 0.014 + drift;
+            float lightField = cloudNoise3(lightNoiseP) * 0.76 +
+              cloudNoise3(lightNoiseP * 2.1 + vec3(2.0, 5.0, 1.0)) * 0.24;
+            float lightShape = smoothstep(threshold, threshold + 0.18, lightField);
+            sunOpticalDepth += lightShape * uCloudDensity * 34.0;
+          }
+          float sunTransmittance = exp(-sunOpticalDepth);
+          float silverLining = pow(max(dot(-rayDir, sunDir), 0.0), 5.0);
+          float multipleScatter = (1.0 - sunTransmittance) * 0.18;
+          float lighting = 0.16 + sunTransmittance * (0.54 + phase * 0.035) +
+            multipleScatter + silverLining * phase * 0.045;
           vec3 sampleColor = sunColor * lighting;
           cloudRadiance += cloudTransmittance * alpha * sampleColor;
           cloudTransmittance *= exp(-sampleOptical);

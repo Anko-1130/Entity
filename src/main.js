@@ -50,7 +50,7 @@ controls.maxPolarAngle = Math.PI * 0.49;
 // The world is a permanent sky-dome: UI panels float above this canvas only.
 let waterTimeUniform = null;
 const waterMaterial = new MeshPhysicalMaterial({
-  color: 0x496c82, roughness: 0.17, metalness: 0.08,
+  color: 0x496c82, roughness: 0.17, metalness: 0.0,
   ior: 1.333,
   clearcoat: 1.0, clearcoatRoughness: 0.12, envMapIntensity: 2.65,
 });

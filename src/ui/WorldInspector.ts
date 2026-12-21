@@ -169,10 +169,11 @@ export class WorldInspector {
     this.setRangeValue("sun-height", skyPreset.sun[1], skyPreset.sun[1].toFixed(2));
     this.setRangeValue("cloud-amount", skyPreset.clouds, `${Math.round(skyPreset.clouds * 100)}%`);
     this.setRangeValue("cloud-depth", settings.depth, settings.depth.toFixed(2));
-    this.setRangeValue("water-reflection", 0.78, "78%");
-    this.environmentLights.waterMaterial.roughness = 0.52 - 0.78 * 0.43;
-    this.environmentLights.waterMaterial.clearcoatRoughness = 0.42 - 0.78 * 0.37;
-    this.environmentLights.waterMaterial.envMapIntensity = 0.65 + 0.78 * 2.6;
+    this.setRangeValue("water-reflection", 2.65, "2.65×");
+    this.setRangeValue("water-roughness", 0.17, "0.17");
+    this.environmentLights.waterMaterial.envMapIntensity = 2.65;
+    this.environmentLights.waterMaterial.roughness = 0.17;
+    this.environmentLights.waterMaterial.clearcoatRoughness = 0.025 + 0.17 * 0.55;
     this.setRangeValue("fog-density", settings.fog, settings.fog.toFixed(5));
     this.setRangeValue("gi-intensity", 1, "100%");
     this.setRangeValue("exposure", settings.exposure, settings.exposure.toFixed(2));
@@ -188,7 +189,8 @@ export class WorldInspector {
       sunHeight: value.toFixed(2),
       clouds: `${Math.round(value * 100)}%`,
       cloudDepth: value.toFixed(2),
-      water: `${Math.round(value * 100)}%`,
+      waterReflection: `${value.toFixed(2)}×`,
+      waterRoughness: value.toFixed(2),
       fog: value.toFixed(5),
       gi: `${Math.round(value * 100)}%`,
       exposure: value.toFixed(2),
@@ -209,10 +211,12 @@ export class WorldInspector {
       case "cloudDepth":
         this.engine.atmosphere.setCloudDepth(value);
         break;
-      case "water":
-        this.environmentLights.waterMaterial.roughness = 0.52 - value * 0.43;
-        this.environmentLights.waterMaterial.clearcoatRoughness = 0.42 - value * 0.37;
-        this.environmentLights.waterMaterial.envMapIntensity = 0.65 + value * 2.6;
+      case "waterReflection":
+        this.environmentLights.waterMaterial.envMapIntensity = value;
+        break;
+      case "waterRoughness":
+        this.environmentLights.waterMaterial.roughness = value;
+        this.environmentLights.waterMaterial.clearcoatRoughness = 0.025 + value * 0.55;
         break;
       case "fog":
         this.engine.graphics.fogPass.density = value;

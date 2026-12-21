@@ -32,3 +32,11 @@ test("opening the mobile inspector re-enables its controls", async () => {
   assert.match(controller, /foot\.inert\s*=\s*!open/);
   assert.match(controller, /inspector-close[\s\S]*?toggleSheet\(false\)/);
 });
+
+
+test("volumetric fog initializes every vector uniform before frame updates", async () => {
+  const source = await read("../src/graphics/VolumetricFogPass.js");
+  assert.match(source, /import \{ Color, Vector3 \} from ["']three["']/);
+  assert.match(source, /uSunDirection\.value = new Vector3\(0, 1, 0\)/);
+  assert.match(source, /u\.uSunDirection\.value\.copy\(sunDirection\)/);
+});

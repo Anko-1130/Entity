@@ -48,10 +48,33 @@ controls.maxDistance = 90;
 controls.maxPolarAngle = Math.PI * 0.49;
 
 // The world is a permanent sky-dome: UI panels float above this canvas only.
-const floor = new Mesh(
-  new PlaneGeometry(160, 160),
-  new MeshPhysicalMaterial({ color: 0x38566b, roughness: 0.22, metalness: 0.38, clearcoat: 0.95, clearcoatRoughness: 0.12, envMapIntensity: 1.3 }),
-);
+let waterTimeUniform = null;
+const waterMaterial = new MeshPhysicalMaterial({
+  color: 0x38566b, roughness: 0.19, metalness: 0.42,
+  clearcoat: 1.0, clearcoatRoughness: 0.075, envMapIntensity: 1.85,
+});
+waterMaterial.onBeforeCompile = (shader) => {
+  shader.uniforms.uEntityWaterTime = { value: 0 };
+  waterTimeUniform = shader.uniforms.uEntityWaterTime;
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <common>',
+    '#include <common>\nuniform float uEntityWaterTime;',
+  );
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <beginnormal_vertex>',
+    `#include <beginnormal_vertex>
+      float entityWaveA = sin(position.x * 0.115 + uEntityWaterTime * 0.72);
+      float entityWaveB = cos(position.y * 0.087 - uEntityWaterTime * 0.51);
+      float entityWaveC = sin((position.x + position.y) * 0.19 + uEntityWaterTime * 0.34);
+      objectNormal = normalize(objectNormal + vec3(
+        entityWaveA * 0.028 + entityWaveC * 0.012,
+        entityWaveB * 0.024 - entityWaveC * 0.010,
+        0.0
+      ));`,
+  );
+};
+waterMaterial.customProgramCacheKey = () => 'entity-water-ripple-v1';
+const floor = new Mesh(new PlaneGeometry(160, 160, 1, 1), waterMaterial);
 floor.rotation.x = -Math.PI / 2;
 
 floor.position.y = -0.08;

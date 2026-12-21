@@ -61,15 +61,15 @@ const shader = {
       vec3 rayDir = ray / max(rayLength, 1e-5);
 
       // Fixed-step integration keeps the cost predictable.
-      const int STEPS = 12;
+      const int STEPS = 16;
       float stepLength = rayLength / float(STEPS);
       float opticalDepth = 0.0;
       float sunScatter = 0.0;
       for (int i = 0; i < STEPS; i++) {
         float t = (float(i) + 0.5) / float(STEPS);
         vec3 p = uCameraPosition + ray * t;
-        float heightDensity = exp(-max(p.y - uBaseHeight, -24.0) * uHeightFalloff);
-        float noise = 0.92 + 0.08 * hash31(floor(p * 0.035 + uTime * 0.11));
+        float heightDensity = exp(-max(p.y - uBaseHeight, -18.0) * uHeightFalloff);
+        float noise = 0.94 + 0.06 * hash31(floor(p * 0.022 + uTime * 0.035));
         float density = uDensity * heightDensity * noise;
         opticalDepth += density * stepLength;
         sunScatter += density * exp(-opticalDepth * 0.55);
@@ -77,12 +77,17 @@ const shader = {
 
       float transmittance = exp(-opticalDepth);
       float cosTheta = clamp(dot(rayDir, normalize(uSunDirection)), -1.0, 1.0);
-      float g = 0.72;
-      float phase = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * cosTheta, 0.025), 1.5);
-      float inScatter = (1.0 - transmittance);
-      vec3 skyScatter = uFogColor * (0.72 + 0.28 * max(rayDir.y, 0.0));
-      vec3 solarScatter = vec3(1.0, 0.78, 0.52) * min(sunScatter * phase * 0.045, 0.32);
-      vec3 result = source.rgb * transmittance + skyScatter * inScatter + solarScatter * inScatter;
+      float g = 0.76;
+      float miePhase = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * cosTheta, 0.02), 1.5);
+      float rayleighPhase = 0.75 * (1.0 + cosTheta * cosTheta);
+      float inScatter = pow(1.0 - transmittance, 0.92);
+      float horizon = pow(1.0 - max(rayDir.y, 0.0), 1.65);
+      float twilight = 1.0 - smoothstep(-0.12, 0.34, uSunDirection.y);
+      vec3 sunTint = mix(vec3(0.76, 0.86, 1.0), vec3(1.0, 0.52, 0.32), twilight);
+      vec3 skyScatter = uFogColor * (0.66 + 0.34 * max(rayDir.y, 0.0));
+      skyScatter = mix(skyScatter, sunTint * 0.72 + uFogColor * 0.28, horizon * twilight * 0.42);
+      vec3 phaseScatter = sunTint * min(sunScatter * (miePhase * 0.032 + rayleighPhase * 0.012), 0.44);
+      vec3 result = source.rgb * transmittance + (skyScatter + phaseScatter) * inScatter;
       gl_FragColor = vec4(result, source.a);
     }
   `,

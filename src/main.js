@@ -51,7 +51,7 @@ controls.maxPolarAngle = Math.PI * 0.49;
 let waterTimeUniform = null;
 const waterMaterial = new MeshPhysicalMaterial({
   color: 0x496c82, roughness: 0.17, metalness: 0.08,
-  ior: 1.333, reflectivity: 0.28,
+  ior: 1.333,
   clearcoat: 1.0, clearcoatRoughness: 0.12, envMapIntensity: 2.65,
 });
 const applyWaterRippleShader = (shader) => {

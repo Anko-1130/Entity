@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050812" />
+    <title>Entity Engine — WebGL2</title>
+  </head>
+  <body>
+    <canvas id="viewport" aria-label="Entity Engine 3D viewport"></canvas>
+    <div id="hud" aria-live="polite">
+      <div class="hud-brand">ENTITY <span>ENGINE</span></div>
+      <div id="hud-status">INITIALIZING WEBGL2</div>
+      <div id="hud-metrics">-- FPS · -- MS</div>
+      <div id="hud-gi">GI · WAITING FOR PROBE BAKE</div>
+    </div>
+    <div id="help">DRAG · ORBIT &nbsp; / &nbsp; W A S D · MOVE &nbsp; / &nbsp; SHIFT · BOOST</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

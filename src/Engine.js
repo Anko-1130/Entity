@@ -22,6 +22,7 @@ export class Engine {
     this.world.addSystem(new TransformSyncSystem(), 0);
 
     this.atmosphere = new Atmosphere(this.scene);
+    this.atmosphere.setPreset('dusk');
     this.ambient = new AmbientLight(0x7185b2, 0.08);
     this.hemi = new HemisphereLight(0x9dbbe8, 0x24212a, 0.38);
     this.scene.add(this.ambient, this.hemi);
@@ -37,11 +38,8 @@ export class Engine {
     this.fps = 0;
     this.frameMs = 0;
     this.frameHook = null;
-    this.hud = {
-      status: document.querySelector('#hud-status'),
-      metrics: document.querySelector('#hud-metrics'),
-      gi: document.querySelector('#hud-gi'),
-    };
+    this.hud = { metrics: document.querySelector('#hud-metrics') };
+    this.lastHudUpdate = 0;
     this._onVisibility = () => { this.lastFrame = 0; };
     document.addEventListener('visibilitychange', this._onVisibility);
   }
@@ -101,18 +99,18 @@ export class Engine {
     this.atmosphere.update(dt);
     this.graphics.render(dt, this.atmosphere.sunDirection);
     this.gi?.update(dt);
-    this.#updateHud();
+    if (now - this.lastHudUpdate >= 160) {
+      this.#updateHud();
+      this.lastHudUpdate = now;
+    }
     this.graphics.renderer.info.reset();
     this._raf = requestAnimationFrame((time) => this.#frame(time));
   }
 
   #updateHud() {
-    if (this.hud.status) this.hud.status.textContent = 'WEBGL2 · THREE R187 · ACES HDR · PMREM IBL';
     if (this.hud.metrics) {
-      this.hud.metrics.textContent =
-        `${this.fps.toFixed(0)} FPS · ${this.frameMs.toFixed(1)} MS · ${this.graphics.metrics.calls} DRAWS`;
+      this.hud.metrics.textContent = `${this.fps.toFixed(0)} FPS · ${this.frameMs.toFixed(1)} MS`;
     }
-    if (this.hud.gi) this.hud.gi.textContent = this.gi?.status ?? 'GI · DISABLED';
   }
 
   dispose() {

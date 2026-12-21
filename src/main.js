@@ -123,17 +123,40 @@ const waterShader = {
     }
   `,
 };
-const reflectionSize = window.innerWidth <= 900 ? 640 : 1024;
-const floor = new Reflector(new PlaneGeometry(160, 160, 96, 96), {
-  shader: waterShader,
-  textureWidth: reflectionSize,
-  textureHeight: Math.round(reflectionSize * window.innerHeight / Math.max(window.innerWidth, 1)),
-  clipBias: 0.002,
-  multisample: 0,
-});
-floor.rotation.x = -Math.PI / 2;
-floor.position.y = -0.08;
-floor.material.uniforms.uTime.value = 0;
+function createWaterReflector() {
+  const reflectionSize = window.innerWidth <= 900 ? 640 : 1024;
+  const reflector = new Reflector(new PlaneGeometry(160, 160, 96, 96), {
+    shader: waterShader,
+    textureWidth: reflectionSize,
+    textureHeight: Math.round(reflectionSize * window.innerHeight / Math.max(window.innerWidth, 1)),
+    clipBias: 0.002,
+    multisample: 0,
+  });
+  reflector.rotation.x = -Math.PI / 2;
+  reflector.position.y = -0.08;
+  reflector.material.uniforms.uTime.value = 0;
+
+  // The render pipeline renders the scene several times per frame. Cache the
+  // mirror once per simulation frame, not once per post-processing pass.
+  const renderReflection = reflector.onBeforeRender;
+  reflector.userData.lastReflectionFrame = -1;
+  reflector.onBeforeRender = function (renderer, scene, camera) {
+    if (this.userData.lastReflectionFrame === engine.elapsed) return;
+    this.userData.lastReflectionFrame = engine.elapsed;
+    const cloudVisibility = engine.atmosphere.cloudLayers.map((layer) => layer.visible);
+    engine.atmosphere.cloudLayers.forEach((layer) => { layer.visible = true; });
+    try {
+      renderReflection.call(this, renderer, scene, camera);
+    } finally {
+      engine.atmosphere.cloudLayers.forEach((layer, index) => {
+        layer.visible = cloudVisibility[index];
+      });
+    }
+  };
+  return reflector;
+}
+
+let floor = createWaterReflector();
 const waterMaterial = {
   get roughness() { return floor.material.uniforms.uRoughness.value; },
   set roughness(value) { floor.material.uniforms.uRoughness.value = value; },
@@ -143,26 +166,14 @@ const waterMaterial = {
   set envMapIntensity(value) { floor.material.uniforms.uReflectionStrength.value = value; },
 };
 engine.add(floor);
-
-// The render pipeline may render the scene several times per frame for HDR,
-// AO and fog. Update the expensive planar capture once per simulation frame.
-const reflectorOnBeforeRender = floor.onBeforeRender;
-floor.userData.lastReflectionFrame = -1;
-floor.onBeforeRender = function (renderer, scene, camera) {
-  if (this.userData.lastReflectionFrame === engine.elapsed) return;
-  this.userData.lastReflectionFrame = engine.elapsed;
-  const cloudVisibility = engine.atmosphere.cloudLayers.map((layer) => layer.visible);
-  // The main view uses volumetric clouds in the post pass. Enable the matching
-  // procedural cloud shells only while rendering the mirrored scene.
-  engine.atmosphere.cloudLayers.forEach((layer) => { layer.visible = true; });
-  try {
-    reflectorOnBeforeRender.call(this, renderer, scene, camera);
-  } finally {
-    engine.atmosphere.cloudLayers.forEach((layer, index) => {
-      layer.visible = cloudVisibility[index];
-    });
-  }
-};
+window.addEventListener('resize', () => {
+  const previous = floor;
+  engine.scene.remove(previous);
+  previous.geometry.dispose();
+  previous.dispose();
+  floor = createWaterReflector();
+  engine.add(floor);
+}, { passive: true });
 // Layered distant ridgelines give the sky a readable horizon: painterly colour
 // planes sit behind physically lit foreground forms, balancing anime and realism.
 function addMountainLayer(z, baseY, peaks, material) {

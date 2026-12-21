@@ -72,11 +72,26 @@ try {
   assert.equal(await page.locator('[data-preset="day"]').getAttribute("aria-pressed"), "true");
 
   const topbar = await page.locator("#topbar").boundingBox();
-  assert.ok(topbar, "mobile topbar must be visible");
-  assert.ok(topbar.x >= 0 && topbar.x + topbar.width <= 390, "mobile topbar must fit within the viewport");
+  const brand = await page.locator(".brand-cluster").boundingBox();
+  const quickbar = await page.locator(".quickbar").boundingBox();
+  assert.ok(topbar && brand && quickbar, "mobile editor HUD must be visible");
+  assert.ok(brand.x >= 0 && brand.x + brand.width <= 390, "brand metrics must fit within the mobile viewport");
+  assert.ok(quickbar.x >= 0 && quickbar.x + quickbar.width <= 390, "quick controls must fit within the mobile viewport");
+  assert.ok(brand.x + brand.width <= quickbar.x + 8, "mobile HUD groups must not overlap");
   assert.ok(await page.locator(".brand-glyph").count() === 0, "decorative E brand glyph must be absent");
   assert.ok(await page.locator(".brand-name").innerText() === "ENTITY", "wordmark must remain visible");
   assert.ok(await page.locator("#inspector").isVisible(), "collapsed mobile control sheet must remain visible");
+  assert.equal(await page.locator("#water-reflection").count(), 0, "the editor must not expose showcase water controls");
+
+  const gridToggle = page.locator("#grid-toggle");
+  assert.equal(await gridToggle.getAttribute("aria-pressed"), "true", "construction grid must start enabled");
+  await gridToggle.click();
+  assert.equal(await gridToggle.getAttribute("aria-pressed"), "false", "grid button must disable the construction grid");
+  await page.keyboard.press("g");
+  assert.equal(await gridToggle.getAttribute("aria-pressed"), "true", "G must re-enable the construction grid");
+  await gridToggle.click();
+  assert.equal(await gridToggle.getAttribute("aria-pressed"), "false", "the grid remains independently switchable");
+  await gridToggle.click();
 
   await page.locator("#sheet-handle").click();
   assert.equal(await page.locator("#sheet-handle").getAttribute("aria-expanded"), "true");
@@ -94,7 +109,7 @@ try {
     result: "PASS",
     webgl: gpu.version,
     desktop: "startup + preset switching",
-    mobile: "layout bounds + bottom-sheet open/close + control interactivity",
+    mobile: "HUD fit + grid button/G shortcut + bottom-sheet open/close + control interactivity",
     pageErrors: pageErrors.length,
     consoleErrors: consoleErrors.length,
   }, null, 2) + "\n");

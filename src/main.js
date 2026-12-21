@@ -1,14 +1,18 @@
 import '../style.css';
 import {
   BoxGeometry,
-  Color,
   CylinderGeometry,
+  DoubleSide,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   PointLight,
+  Shape,
+  ShapeGeometry,
   SphereGeometry,
+  TorusGeometry,
   TorusKnotGeometry,
   Vector3,
 } from 'three';
@@ -45,11 +49,55 @@ controls.maxPolarAngle = Math.PI * 0.49;
 // The world is a permanent sky-dome: UI panels float above this canvas only.
 const floor = new Mesh(
   new PlaneGeometry(160, 160),
-  new MeshStandardMaterial({ color: 0x343b4b, roughness: 0.88, metalness: 0.08 }),
+  new MeshPhysicalMaterial({ color: 0x38566b, roughness: 0.22, metalness: 0.38, clearcoat: 0.95, clearcoatRoughness: 0.12, envMapIntensity: 1.3 }),
 );
 floor.rotation.x = -Math.PI / 2;
+
 floor.position.y = -0.08;
 engine.add(floor);
+
+// Layered distant ridgelines give the sky a readable horizon: painterly colour
+// planes sit behind physically lit foreground forms, balancing anime and realism.
+function addMountainLayer(z, baseY, peaks, material) {
+  const shape = new Shape();
+  shape.moveTo(-180, -70);
+  shape.lineTo(-180, baseY);
+  for (const [x, y] of peaks) shape.lineTo(x, y);
+  shape.lineTo(180, baseY);
+  shape.lineTo(180, -70);
+  shape.closePath();
+  const mesh = new Mesh(
+    new ShapeGeometry(shape),
+    new MeshBasicMaterial({ color: material, side: DoubleSide, fog: true, toneMapped: true }),
+  );
+  mesh.position.set(0, 0, z);
+  engine.add(mesh);
+  return mesh;
+}
+const mountainFar = addMountainLayer(-148, -18, [
+  [-160, -5], [-130, 2], [-104, -4], [-76, 12], [-50, 0], [-22, 8],
+  [8, -1], [36, 14], [63, 1], [91, 8], [122, -3], [150, 5],
+], 0x685b76);
+const mountainMid = addMountainLayer(-112, -15, [
+  [-160, -3], [-133, 8], [-108, 1], [-78, 17], [-54, 4], [-29, 11],
+  [0, 0], [27, 14], [51, 2], [81, 17], [108, 1], [137, 9], [160, 2],
+], 0x493e58);
+const mountainNear = addMountainLayer(-82, -12, [
+  [-160, -2], [-132, 5], [-105, -1], [-77, 13], [-54, 1], [-31, 8],
+  [-3, -2], [24, 10], [48, 1], [73, 12], [98, 0], [126, 7], [160, -1],
+], 0x263344);
+const mountainMaterials = [mountainFar.material, mountainMid.material, mountainNear.material];
+
+const waterlineRingMaterial = new MeshStandardMaterial({
+  color: 0x24516b, emissive: 0x1e7195, emissiveIntensity: 0.72,
+  metalness: 0.58, roughness: 0.28,
+});
+for (const radius of [7.3, 8.05]) {
+  const waterline = new Mesh(new TorusGeometry(radius, 0.035, 8, 160), waterlineRingMaterial);
+  waterline.rotation.x = Math.PI / 2;
+  waterline.position.y = 0.46;
+  engine.add(waterline);
+}
 
 const platformMaterial = new MeshStandardMaterial({ color: 0x151e31, roughness: 0.52, metalness: 0.34 });
 const platform = new Mesh(new CylinderGeometry(8.6, 9.2, 0.52, 96), platformMaterial);
@@ -126,19 +174,19 @@ const presetSettings = {
     title: 'Daylight', description: '澄んだ青空と、柔らかな自然光。',
     sunIntensity: 3.0, ambient: 0.12, hemi: 0.55,
     exposure: 1.12, fog: 0.00026, fogColor: 0x789bb8, bloom: 0.22,
-    warm: 72, cool: 92,
+    warm: 72, cool: 92, mountains: [0x8095a6, 0x5c7186, 0x344b5d],
   },
   dusk: {
     title: 'Golden hour', description: '沈みゆく太陽と、薄明の空。',
     sunIntensity: 3.3, ambient: 0.075, hemi: 0.34,
     exposure: 1.18, fog: 0.00055, fogColor: 0x9a6274, bloom: 0.40,
-    warm: 185, cool: 155,
+    warm: 185, cool: 155, mountains: [0x70627c, 0x4e405f, 0x263449],
   },
   night: {
     title: 'Blue hour', description: '深い藍色の空と、静かな星の光。',
     sunIntensity: 0.42, ambient: 0.035, hemi: 0.13,
     exposure: 1.04, fog: 0.00029, fogColor: 0x263b61, bloom: 0.56,
-    warm: 118, cool: 145,
+    warm: 118, cool: 145, mountains: [0x29314e, 0x1e2944, 0x121d31],
   },
 };
 
@@ -195,6 +243,7 @@ function applyPreset(name, { capture = true, notify = false } = {}) {
   engine.graphics.bloomPass.strength = settings.bloom;
   warmPoint.intensity = settings.warm;
   coolPoint.intensity = settings.cool;
+  mountainMaterials.forEach((material, index) => material.color.setHex(settings.mountains[index]));
 
   if (engine.gi) engine.gi.grid.intensity = 1.0;
   presetName.textContent = settings.title;
@@ -308,6 +357,8 @@ function toggleSheet(force) {
   if (!mobileSheet.matches) return;
   const open = typeof force === 'boolean' ? force : !inspector.classList.contains('is-open');
   inspector.classList.toggle('is-open', open);
+  inspector.querySelector('.inspector-scroll').inert = !open;
+  inspector.querySelector('.inspector-foot').inert = !open;
   sheetHandle.setAttribute('aria-expanded', String(open));
 }
 sheetHandle.addEventListener('pointerdown', (event) => {
@@ -325,8 +376,14 @@ sheetHandle.addEventListener('pointerup', (event) => {
 sheetHandle.addEventListener('pointercancel', () => { sheetHandle.dataset.startY = ''; });
 mobileSheet.addEventListener('change', () => {
   inspector.classList.remove('is-open');
+  inspector.querySelector('.inspector-scroll').inert = mobileSheet.matches;
+  inspector.querySelector('.inspector-foot').inert = mobileSheet.matches;
   sheetHandle.setAttribute('aria-expanded', 'false');
 });
+if (mobileSheet.matches) {
+  inspector.querySelector('.inspector-scroll').inert = true;
+  inspector.querySelector('.inspector-foot').inert = true;
+}
 
 // OrbitControls receives pointer input only from the canvas. Glass UI surfaces
 // sit above it with normal pointer handling, so sliders never fight camera drag.

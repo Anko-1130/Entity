@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Atmosphere imports the tested smoothstep helper before using it", async () => {
+  const source = await read("../src/graphics/Atmosphere.js");
+  assert.match(source, /import\s*\{\s*smoothstepCompat\s*\}\s*from\s*["']\.\.\/math\/smoothstep\.js["']/);
+  assert.match(source, /smoothstepCompat\(-0\.24,\s*0\.08,\s*this\.sunDirection\.y\)/);
+});
+
+test("the wordmark has no decorative E glyph", async () => {
+  const html = await read("../index.html");
+  assert.doesNotMatch(html, /brand-glyph/);
+  assert.match(html, /class="brand-name">ENTITY</);
+});
+
+test("static inspector IDs exist exactly once in the document", async () => {
+  const html = await read("../index.html");
+  const controller = await read("../src/ui/WorldInspector.ts");
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(ids.length, new Set(ids).size, "duplicate HTML id found");
+  const required = [...controller.matchAll(/requireElement<[^>]+>\(["']([^"']+)["']\)/g)]
+    .map((match) => match[1]);
+  for (const id of new Set(required)) assert.ok(ids.includes(id), `missing #${id}`);
+});
+
+test("opening the mobile inspector re-enables its controls", async () => {
+  const controller = await read("../src/ui/WorldInspector.ts");
+  assert.match(controller, /scroll\.inert\s*=\s*!open/);
+  assert.match(controller, /foot\.inert\s*=\s*!open/);
+  assert.match(controller, /inspector-close[\s\S]*?toggleSheet\(false\)/);
+});

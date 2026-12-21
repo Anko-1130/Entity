@@ -10,14 +10,16 @@
     "preview": "vite preview --host 0.0.0.0",
     "check": "node --check src/main.js && node --check src/Engine.js && node --check src/graphics/Renderer.js && node --check src/graphics/DDGI.js && node --check src/graphics/Atmosphere.js && node --check src/graphics/VolumetricFogPass.js && node --check src/core/World.js && node --check src/graphics/EnvironmentLighting.js && node --check src/math/smoothstep.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "node tests/browser-smoke.mjs"
   },
   "dependencies": {
     "three": "0.187.0"
   },
   "devDependencies": {
     "vite": "^6.0.0",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "playwright": "1.66.1"
   },
   "engines": {
     "node": ">=20.0.0"

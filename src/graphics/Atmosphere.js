@@ -455,7 +455,7 @@ export class Atmosphere {
     for (const layer of this.cloudLayers) layer.material.uniforms.uSunDirection.value.copy(this.sunDirection);
     this.skyGrade.material.uniforms.uSunDirection.value.copy(this.sunDirection);
     this.sunGlow.material.uniforms.uSunDirection.value.copy(this.sunDirection);
-    this.sunGlow.material.uniforms.uSunVisibility.value = 1.0 - smoothstepCompat(-0.24, 0.08, -this.sunDirection.y);
+    this.sunGlow.material.uniforms.uSunVisibility.value = smoothstepCompat(-0.24, 0.08, this.sunDirection.y);
     this.sky.material.uniforms.sunPosition.value.copy(this.sunDirection).multiplyScalar(1000);
     this.moon.position.copy(this.sunDirection).negate().multiplyScalar(this.radius*0.78);
   }

@@ -29,6 +29,8 @@ export class EnvironmentLighting {
     this.galaxy = atmosphere.galaxy.clone();
     this.clouds = atmosphere.clouds.clone();
     this.cloudHigh = atmosphere.cloudHigh.clone();
+    this.clouds.visible = true;
+    this.cloudHigh.visible = true;
     this.moon = new Mesh(
       atmosphere.moon.geometry,
       new MeshBasicMaterial({ color: 0x8292ad, toneMapped: false }),

@@ -372,6 +372,11 @@ export class Atmosphere {
     this.clouds = makeCloudLayer(0.0, radius * 0.972, 5);
     this.cloudHigh = makeCloudLayer(1.0, radius * 0.978, 4);
     this.cloudLayers = [this.clouds, this.cloudHigh];
+    // Main-view clouds are rendered by the depth-aware volume ray marcher.
+    // Keep these procedural shells available for filtered environment capture.
+    this.clouds.visible = false;
+    this.cloudHigh.visible = false;
+    this.cloudCoverage = 0.47;
 
     this.galaxy=new Mesh(
       new SphereGeometry(radius*0.985,32,24),
@@ -434,6 +439,7 @@ export class Atmosphere {
 
   setCloudCoverage(amount) {
     const value=Math.max(0,Math.min(1,amount));
+    this.cloudCoverage = value;
     for (const layer of this.cloudLayers) layer.material.uniforms.uCoverage.value=value;
   }
 

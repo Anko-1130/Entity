@@ -37,7 +37,7 @@ try {
     ],
   });
 
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const pageErrors = [];
   const consoleErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.stack ?? error.message));
@@ -71,8 +71,6 @@ try {
   await page.locator('[data-preset="day"]').click();
   assert.equal(await page.locator('[data-preset="day"]').getAttribute("aria-pressed"), "true");
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(300);
   const topbar = await page.locator("#topbar").boundingBox();
   assert.ok(topbar, "mobile topbar must be visible");
   assert.ok(topbar.x >= 0 && topbar.x + topbar.width <= 390, "mobile topbar must fit within the viewport");

@@ -15,7 +15,7 @@ import {
  * major sky or sun changes; do not regenerate it every frame.
  */
 export class EnvironmentLighting {
-  constructor(renderer, mainScene, atmosphere, { size = 256, blur = 0.018 } = {}) {
+  constructor(renderer, mainScene, atmosphere, { size = 384, blur = 0.018 } = {}) {
     this.renderer = renderer;
     this.mainScene = mainScene;
     this.atmosphere = atmosphere;

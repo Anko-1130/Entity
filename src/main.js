@@ -26,13 +26,29 @@ let engine;
 try {
   engine = new Engine(canvas);
 } catch (error) {
-  const panel = document.createElement('pre');
-  panel.textContent = `ENTITY ENGINE INITIALIZATION FAILED\n\n${error.message}`;
-  Object.assign(panel.style, {
-    position: 'fixed', inset: '24px', padding: '24px', color: '#f0d5d5',
-    background: '#130d15', border: '1px solid #814d5d', whiteSpace: 'pre-wrap',
-    font: '13px/1.6 ui-monospace, monospace', zIndex: '20',
-  });
+  const panel = document.createElement('section');
+  panel.className = 'fatal-error';
+  panel.setAttribute('role', 'alert');
+  const card = document.createElement('div');
+  card.className = 'fatal-error-card';
+  const kicker = document.createElement('p');
+  kicker.className = 'fatal-error-kicker';
+  kicker.textContent = 'ENTITY · STARTUP DIAGNOSTICS';
+  const title = document.createElement('h1');
+  title.textContent = 'ワールドを起動できませんでした';
+  const copy = document.createElement('p');
+  copy.className = 'fatal-error-copy';
+  copy.textContent = '初期化中に問題が発生しました。診断情報を確認し、修正後に再読み込みしてください。';
+  const detail = document.createElement('pre');
+  detail.className = 'fatal-error-detail';
+  detail.textContent = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const retry = document.createElement('button');
+  retry.className = 'fatal-error-retry';
+  retry.type = 'button';
+  retry.textContent = '再読み込み';
+  retry.addEventListener('click', () => window.location.reload());
+  card.append(kicker, title, copy, detail, retry);
+  panel.append(card);
   document.body.appendChild(panel);
   throw error;
 }

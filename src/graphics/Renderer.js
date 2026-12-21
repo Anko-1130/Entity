@@ -139,11 +139,11 @@ export class GraphicsPipeline {
 
   _setupExistingMaterials() { this.trackObject(this.scene); }
 
-  render(dt, sunDirection) {
+  render(dt, sunDirection, atmosphere) {
     this.camera.updateMatrixWorld();
     this.csm.lightDirection.set(-sunDirection.x, -sunDirection.y, -sunDirection.z).normalize();
     this.csm.update();
-    this.fogPass.update(dt, this.camera, sunDirection);
+    this.fogPass.update(dt, this.camera, sunDirection, atmosphere);
     this.composer.render(dt);
   }
 

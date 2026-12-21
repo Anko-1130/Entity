@@ -73,10 +73,10 @@ const PRESETS: Record<TimePreset, PresetSettings> = {
     warm: 72, cool: 92, mountains: [0x8095a6, 0x5c7186, 0x344b5d], depth: 0.9,
   },
   dusk: {
-    title: "Golden hour", description: "沈みゆく太陽と、薄明の空。",
-    sunIntensity: 3.3, ambient: 0.075, hemi: 0.34,
-    exposure: 1.18, fog: 0.00105, fogColor: 0x9a6274, bloom: 0.40,
-    warm: 185, cool: 155, mountains: [0x70627c, 0x4e405f, 0x263449], depth: 1.2,
+    title: "Ember Twilight", description: "黄金の太陽光、燃える地平線、深い青紫の高空。",
+    sunIntensity: 3.55, ambient: 0.07, hemi: 0.32,
+    exposure: 1.22, fog: 0.00118, fogColor: 0xb86a62, bloom: 0.58,
+    warm: 238, cool: 105, mountains: [0x96677e, 0x5d465f, 0x283149], depth: 1.38,
   },
   night: {
     title: "Blue hour", description: "深い藍色の空と、静かな星の光。",

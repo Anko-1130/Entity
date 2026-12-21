@@ -289,6 +289,15 @@ export class WorldInspector {
     }, { capture: true, signal });
 
     window.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const editing = target instanceof HTMLInputElement
+        || target instanceof HTMLTextAreaElement
+        || target instanceof HTMLSelectElement;
+      if (event.code === "KeyG" && !editing && !event.repeat) {
+        event.preventDefault();
+        gridToggle.click();
+        return;
+      }
       if (event.code === "Escape" && document.body.classList.contains("ui-hidden")) {
         document.body.classList.remove("ui-hidden");
         this.uiToggle.setAttribute("aria-pressed", "false");

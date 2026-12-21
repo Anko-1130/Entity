@@ -1,8 +1,8 @@
-# Entity Engine — WebGL2 / Three.js r187
+# ENTITY — WebGL2 Game Engine / World Editor
 
-A personal, graphics-first 3D engine base. WebGL2 is the only renderer target; there is deliberately no WebGL1/WebGPU compatibility layer.
+ENTITY is a graphics-first 3D game-engine foundation built on Three.js r187. The repository contains the engine runtime, rendering pipeline, atmosphere system, lightweight ECS, and a browser-based world-editor viewport. WebGL2 is the current renderer target; WebGPU and WebGL1 backends are not implemented.
 
-## Run
+## Run locally
 
 - Node.js 20 or newer
 - A browser with WebGL2 and `EXT_color_buffer_float`
@@ -13,51 +13,47 @@ npm run dev
 ```
 
 ```bash
-npm run build
 npm run check
+npm run typecheck
+npm test
+npm run build
+npm run test:browser
 ```
+
+## Editor viewport
+
+The editor deliberately opens an **empty world**. It does not ship with a decorative landscape, pedestal, water plane, pillars, or sample meshes. The initial view is an editing workspace for building a game world, not a finished scene presented as a demo.
+
+The sky remains present independently of editor UI visibility. The viewport contains a two-scale construction grid: minor lines for placement and stronger major lines for spatial reading. The grid is a non-physical editor aid and can be toggled from the top toolbar or with `G`. Orbit, pan, zoom, and keyboard camera navigation are supported. The environment inspector exposes atmosphere, cloud, starfield, galaxy, GI, exposure and bloom controls.
 
 ## Graphics pipeline
 
-The engine has one linear-HDR pipeline:
+All scene color is kept in a centralized linear-HDR pipeline:
 
-1. Three.js physically based scene rendering into a `HalfFloatType` target with four-cascade practical CSM (2048² per cascade by default) and soft PCF shadows.
-2. Real-time planar water reflection: a mirrored scene camera captures the full reflected view once per simulation frame, with the water plane excluded to prevent recursion.
-3. GTAO with denoising for screen-space visibility and contact occlusion.
-4. Aerial perspective plus a 6-step mobile / 10-step desktop spherical-shell volumetric cloud integration using Beer-Lambert extinction, secondary sun-ray extinction and a low-order multiple-scattering approximation.
-5. Multi-resolution Unreal-style Bloom.
-6. One final `OutputPass` for ACES tone mapping and sRGB conversion.
-7. Atmosphere-only GGX-prefiltered PMREM remains available for other metallic / clearcoat objects.
+1. Three.js scene rendering into a `HalfFloatType` target with four-cascade practical CSM and soft PCF shadows.
+2. GTAO with denoising for screen-space visibility and contact occlusion.
+3. Aerial perspective plus a 6-step mobile / 10-step desktop spherical-shell volumetric cloud integration using Beer-Lambert extinction, secondary sun-ray extinction and a low-order multiple-scattering approximation.
+4. Multi-resolution Unreal-style Bloom with a deliberately high threshold to avoid washing out the solar disc and stars.
+5. One final `OutputPass` for ACES tone mapping and sRGB conversion.
 
-The pipeline is intentionally centralized. Do not add independent tone mapping or sRGB conversions to intermediate passes. The planar reflector is updated once per engine frame even though the composer and AO stages render the scene multiple times.
+Do not add independent tone mapping or sRGB conversions to intermediate passes. Keep render-target allocations persistent and dispose them with the owning subsystem.
+
+## Atmosphere and sky
+
+The atmosphere uses the r187 `Sky` addon for analytic Rayleigh/Mie scattering, with a separate controlled color grade for the horizon and upper-sky transition. The sun aureole is intentionally restrained; direct solar brightness is not meant to obscure the viewport.
+
+The star shader distributes deterministic stars over the entire celestial sphere, rather than restricting them to a single band. A warped galactic great-circle band crosses the sky and combines broad nebular gas, fine filaments, colored emission and darker dust lanes. Stars and galaxy brightness are adjustable independently. The night preset reveals the full field while daylight fades it naturally.
+
+Clouds are rendered in the main view by a depth-aware volumetric pass. It samples procedural 3D density, applies Beer-Lambert extinction, view/sun phase lighting, secondary sun-ray attenuation and a low-order multiple-scattering approximation. It is not a high-sample spectral cloud solver and trades sample count for real-time performance.
 
 ## Global illumination
 
 `DynamicIrradianceGrid` uses Three.js r187's `LightProbeGridWebGL` addon. The addon captures probe cubemaps, projects them to L2 spherical harmonics on the GPU, stores them in a 3D atlas, and supports additional indirect-bounce passes. The engine schedules one probe update at a time and skips updates during detected CPU frame spikes.
 
-The stock r187 `LightProbeGridWebGL` does **not** expose directional depth moments, probe relocation, or temporal hysteresis. GTAO contributes denoised near-field screen-space visibility/contact occlusion, but it is not a substitute for directional DDGI visibility and cannot prevent all off-screen light leaks. Probe updates are time-sliced and multi-bounce passes use a stable snapshot, but this is not per-probe temporal hysteresis. A full visibility-moment DDGI extension would require a custom probe bake and shader path; this implementation does not claim that feature is complete.
+The stock r187 `LightProbeGridWebGL` does **not** expose directional depth moments, probe relocation, or temporal hysteresis. GTAO contributes denoised near-field screen-space visibility/contact occlusion, but it is not a substitute for directional DDGI visibility and cannot prevent all off-screen light leaks. This implementation does not claim those missing features are complete.
 
-## Web interface
+## Runtime and validation
 
-The site UI is plain HTML and CSS with a small vanilla TypeScript controller and no UI framework or runtime UI dependency. The charcoal glass HUD overlays the live canvas with a minimal FPS / frame-time readout, quick preset buttons, camera reset and UI-hide mode. Desktop uses a 320px right-side inspector; narrow viewports turn it into a touch-draggable bottom sheet. Inputs are pointer-isolated from the canvas, so sliders do not trigger camera orbit.
+The UI is plain HTML/CSS with a small vanilla TypeScript controller. Desktop uses a right-side environment inspector; narrow viewports use a touch-operated bottom sheet. The browser smoke suite starts the production build in Chromium, requests a WebGL2 context, exercises environment presets and the mobile inspector, toggles the editor grid, and fails on browser exceptions or console errors.
 
-The atmosphere starts in **dusk** mode. Day, dusk and night presets change the actual sun vector, Rayleigh / Mie scattering, cloud settings, moon visibility, direct and hemispheric light, exposure, aerial perspective and bloom. Custom controls are available for sun height, cloud coverage, procedural cloud depth, mountain haze density, water reflection strength, GI intensity, exposure and bloom. PMREM is refreshed only when committing sky controls or switching presets; water roughness, clearcoat roughness and reflection intensity update directly while dragging. The sky remains a full-screen 3D sky dome behind the interface at all times; hiding the UI never hides or replaces the 3D viewport. Site typography is unified to high-contrast white.
-
-The foreground sample uses a full-scene planar water reflector with an animated mirrored camera. It reflects the sky, sun, cloud shells, mountain silhouettes, scene props and moving objects from the reflected camera view, including objects outside the main camera's screen-space view. The water plane is hidden during its own reflection render to prevent recursion. Reflection capture updates once per simulation frame (not once per composer pass), at a fixed 1024px desktop / 640px mobile target, with multi-tap roughness spread, animated wave distortion and Schlick-style dielectric Fresnel. The water uses an artistic dielectric base tint rather than a full spectral water BRDF. The separate GGX PMREM remains event-driven for other reflective materials.
-
-## ECS
-
-`World` stores class-based components in compact maps and runs systems in priority order. Rendering objects are attached with `Renderable`, rather than being used as entity identity. Example components and a transform sync system are included.
-
-## Atmosphere
-
-The sky uses the r187 `Sky` addon for analytic Rayleigh/Mie scattering, with a stronger sunset color grade, solar aureole and blue-violet upper-sky transition. A separate shader adds stars and a galactic nebula band, and a moon mesh is provided.
-
-The main camera's cloud view is now a 6-step mobile / 10-step desktop spherical-shell volume integration in the post pass. It samples 3D procedural density, applies Beer-Lambert extinction, view/sun phase lighting, secondary sun-ray attenuation and a low-order multiple-scattering approximation with warm twilight scattering. It is not a high-sample spectral cloud solver and still trades sample count for real-time performance. The procedural two-shell cloud meshes are retained for the planar reflection and GGX environment capture.
-
-## Design notes
-
-- The engine never promises zero frame-time variance: GPU limits, scene complexity, browser scheduling and thermal throttling are external constraints.
-- Expensive GI work is incremental and configurable; cubemap resolution, volume dimensions, bounce count and per-probe interval are exposed in `DynamicIrradianceGrid`.
-- Keep render-target allocations persistent and dispose them with the owning subsystem.
-- Treat intermediate color as linear HDR. Only the final output stage should perform display conversion.
+CI runs JavaScript syntax checks, TypeScript checks, Node regression tests, the production build, and the Chromium browser smoke suite.

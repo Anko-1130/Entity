@@ -313,8 +313,9 @@ export class Atmosphere {
       return mesh;
     };
 
-    this.clouds = makeCloudLayer(0.0, radius * 0.972, 4);
-    this.cloudHigh = makeCloudLayer(1.0, radius * 0.978, 5);
+    // Render the farther high veil first, then composite the closer cloud bodies.
+    this.clouds = makeCloudLayer(0.0, radius * 0.972, 5);
+    this.cloudHigh = makeCloudLayer(1.0, radius * 0.978, 4);
     this.cloudLayers = [this.clouds, this.cloudHigh];
 
     this.galaxy=new Mesh(

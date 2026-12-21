@@ -40,3 +40,14 @@ test("volumetric fog initializes every vector uniform before frame updates", asy
   assert.match(source, /uSunDirection\.value = new Vector3\(0, 1, 0\)/);
   assert.match(source, /u\.uSunDirection\.value\.copy\(sunDirection\)/);
 });
+
+
+test("both procedural cloud fragment shaders close their main function", async () => {
+  const source = await read("../src/graphics/Atmosphere.js");
+  const low = source.match(/const CLOUD_FRAGMENT = \/\* glsl \*\/\x60([\s\S]*?)\x60;/)?.[1];
+  const high = source.match(/const CLOUD_HIGH_FRAGMENT = \/\* glsl \*\/\x60([\s\S]*?)\x60;/)?.[1];
+  assert.ok(low, "low cloud fragment shader must exist");
+  assert.ok(high, "high cloud fragment shader must exist");
+  assert.match(low, /gl_FragColor\s*=\s*vec4\([\s\S]*?\);\s*}\s*$/);
+  assert.match(high, /gl_FragColor\s*=\s*vec4\([\s\S]*?\);\s*}\s*$/);
+});

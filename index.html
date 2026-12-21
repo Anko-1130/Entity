@@ -15,6 +15,7 @@
       <div class="brand-cluster">
         <div class="brand-stack">
           <div class="brand-name">ENTITY</div>
+          <div class="brand-subtitle">WORLD EDITOR</div>
         </div>
         <div class="top-divider"></div>
         <div class="performance" aria-live="off">
@@ -27,6 +28,10 @@
         <button class="quick-button" id="toggle-ui" type="button" aria-pressed="false" title="UIの表示を切り替え">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
           <span>UI非表示</span>
+        </button>
+        <button class="quick-button is-active" id="grid-toggle" type="button" aria-label="グリッド線を非表示" aria-pressed="true" title="グリッド線を非表示">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10.5h16M4 16h16M10.5 4v16M16 4v16"/></svg>
+          <span>GRID</span>
         </button>
         <button class="quick-button" id="camera-reset" type="button" title="カメラを初期位置に戻す">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10a7.5 7.5 0 1 1 .7 5.7"/><path d="M4 4.8v5.8h5.8"/></svg>
@@ -41,13 +46,13 @@
       </nav>
     </header>
 
-    <aside class="inspector" id="inspector" aria-label="World inspector">
+    <aside class="inspector" id="inspector" aria-label="環境インスペクター">
       <div class="sheet-handle" id="sheet-handle" role="button" tabindex="0" aria-controls="inspector-scroll" aria-label="設定パネルを開閉" aria-expanded="false">
         <span class="sheet-grab" aria-hidden="true"></span><span class="handle-label">環境コントロール</span>
       </div>
       <div class="inspector-head">
         <div>
-          <div class="eyebrow">WORLD CONTROLS</div>
+          <div class="eyebrow">ENVIRONMENT / SKY</div>
           <h1>環境インスペクター</h1>
         </div>
         <button class="icon-button inspector-close" id="inspector-close" type="button" aria-label="設定パネルを閉じる" title="閉じる">
@@ -59,8 +64,8 @@
         <section class="preset-card" aria-label="現在の時間帯">
           <div class="preset-card-copy">
             <span class="eyebrow">CURRENT ATMOSPHERE</span>
-            <strong id="preset-name">Golden hour</strong>
-            <span id="preset-description">沈みゆく太陽と、薄明の空。</span>
+            <strong id="preset-name">Ember Twilight</strong>
+            <span id="preset-description">暖かな地平線から藍色へ移ろう、立体的な薄明。</span>
           </div>
           <div class="sun-orbit" aria-hidden="true"><span></span></div>
         </section>
@@ -89,9 +94,19 @@
               <div class="range-ends"><span>薄く繊細</span><span>立体的</span></div>
             </div>
             <div class="setting-row">
-              <div class="setting-label"><label for="fog-density">山並みの霞</label><output id="fog-density-value">0.00105</output></div>
-              <input id="fog-density" data-setting="fog" type="range" min="0" max="0.0018" step="0.00001" value="0.00105" />
-              <div class="range-ends"><span>クリア</span><span>霞が濃い</span></div>
+              <div class="setting-label"><label for="star-intensity">星の輝度</label><output id="star-intensity-value">100%</output></div>
+              <input id="star-intensity" data-setting="stars" type="range" min="0" max="2" step="0.01" value="1" />
+              <div class="range-ends"><span>控えめ</span><span>鮮明</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label"><label for="galaxy-intensity">銀河・星雲の輝度</label><output id="galaxy-intensity-value">100%</output></div>
+              <input id="galaxy-intensity" data-setting="galaxy" type="range" min="0" max="2" step="0.01" value="1" />
+              <div class="range-ends"><span>控えめ</span><span>鮮明</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label"><label for="fog-density">大気遠近の密度</label><output id="fog-density-value">0.00105</output></div>
+              <input id="fog-density" data-setting="fog" type="range" min="0" max="0.0008" step="0.00001" value="0.00016" />
+              <div class="range-ends"><span>クリア</span><span>遠景を霞ませる</span></div>
             </div>
           </div>
         </details>
@@ -120,7 +135,7 @@
         <details class="control-group">
           <summary>
             <span class="group-index">03</span>
-            <span class="group-title">ポストエフェクト</span>
+            <span class="group-title">レンダリング</span>
             <span class="group-meta">POST FX</span>
             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </summary>
@@ -135,26 +150,6 @@
               GIプローブを更新
               <span class="action-trailing">↗</span>
             </button>
-          </div>
-        </details>
-        <details class="control-group">
-          <summary>
-            <span class="group-index">04</span>
-            <span class="group-title">水面・反射</span>
-            <span class="group-meta">WATER & REFLECTION</span>
-            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </summary>
-          <div class="group-content">
-            <div class="setting-row">
-              <div class="setting-label"><label for="water-reflection">反射の強さ</label><output id="water-reflection-value">2.65×</output></div>
-              <input id="water-reflection" data-setting="waterReflection" type="range" min="0" max="4" step="0.01" value="2.65" />
-              <div class="range-ends"><span>控えめ</span><span>強く映す</span></div>
-            </div>
-            <div class="setting-row">
-              <div class="setting-label"><label for="water-roughness">反射の広がり（粗さ）</label><output id="water-roughness-value">0.17</output></div>
-              <input id="water-roughness" data-setting="waterRoughness" type="range" min="0.04" max="0.65" step="0.01" value="0.17" />
-              <div class="range-ends"><span>鏡面</span><span>柔らかい反射</span></div>
-            </div>
           </div>
         </details>
       </div>

@@ -14,6 +14,7 @@ import { CSM } from 'three/addons/csm/CSM.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { SSRPass } from 'three/addons/postprocessing/SSRPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { VolumetricFogPass } from './VolumetricFogPass.js';
@@ -76,6 +77,21 @@ export class GraphicsPipeline {
     hdrTarget.texture.colorSpace = LinearSRGBColorSpace;
     this.composer = new EffectComposer(this.renderer, hdrTarget);
     this.renderPass = new RenderPass(scene, camera);
+    this.ssrPass = new SSRPass({
+      renderer: this.renderer,
+      scene,
+      camera,
+      width: size.x,
+      height: size.y,
+      selects: [],
+    });
+    this.ssrPass.resolutionScale = window.innerWidth <= 900 ? 0.35 : 0.5;
+    this.ssrPass.opacity = 0.82;
+    this.ssrPass.maxDistance = 115;
+    this.ssrPass.thickness = 0.018;
+    this.ssrPass.fresnel = true;
+    this.ssrPass.blur = true;
+
     this.gtaoPass = new GTAOPass(scene, camera, size.x, size.y);
     this.gtaoPass.output = GTAOPass.OUTPUT.Default;
     this.gtaoPass.blendIntensity = 1.0;
@@ -93,6 +109,7 @@ export class GraphicsPipeline {
     this.outputPass = new OutputPass();
 
     this.composer.addPass(this.renderPass);
+    this.composer.addPass(this.ssrPass);
     this.composer.addPass(this.gtaoPass);
     this.composer.addPass(this.fogPass.pass);
     this.composer.addPass(this.bloomPass);
@@ -153,6 +170,7 @@ export class GraphicsPipeline {
     window.removeEventListener('resize', this._resize);
     this.csm.remove();
     this.csm.dispose();
+    this.ssrPass.dispose();
     this.gtaoPass.dispose();
     this.fogPass.dispose();
     this.bloomPass.dispose();

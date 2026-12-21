@@ -17,6 +17,8 @@ test("the editor grid is a viewport-only aid with separate major and minor scale
   assert.match(source, /new GridHelper\(600, 600/);
   assert.match(source, /new GridHelper\(600, 60/);
   assert.match(source, /gridGroup\.add\(minorGrid, majorGrid\)/);
+  assert.match(source, /gridGroup\.traverse\(\(helper\) => helper\.layers\.set\(31\)\)/);
+  assert.match(source, /engine\.camera\.layers\.enable\(31\)/);
   assert.match(source, /new WorldInspector\(engine, controls, \{ grid: gridGroup \}\)/);
 });
 

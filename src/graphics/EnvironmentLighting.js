@@ -47,6 +47,8 @@ export class EnvironmentLighting {
     this.moon.position.copy(this.atmosphere.moon.position);
     this.moon.quaternion.copy(this.atmosphere.moon.quaternion);
     this.moon.scale.copy(this.atmosphere.moon.scale);
+    this.moon.visible = this.atmosphere.moon.visible;
+    this.moon.material.color.setScalar(0.2 + this.atmosphere.moon.material.emissiveIntensity * 0.72);
 
     const renderer = this.renderer;
     const oldToneMapping = renderer.toneMapping;

@@ -8,6 +8,7 @@ import {
   Vector3,
 } from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { smoothstepCompat } from '../math/smoothstep.js';
 
 const STAR_VERTEX = /* glsl */`
   varying vec3 vDirection;

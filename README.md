@@ -24,12 +24,14 @@ The engine has one linear-HDR pipeline:
 1. Three.js physically based scene rendering into a `HalfFloatType` target.
 2. Four-cascade practical CSM (2048² per cascade by default; configurable) with cascade fade and soft PCF shadows.
 3. GTAO with denoising for screen-space visibility and contact occlusion.
-4. Short depth-aware height-fog integration for aerial perspective.
-5. Multi-resolution Unreal-style Bloom.
-6. One final `OutputPass` for ACES tone mapping and sRGB conversion.
-7. Atmosphere-only GGX-prefiltered PMREM, captured once for stable metal / clearcoat reflections; call `engine.refreshEnvironment()` after major sun or sky changes.
+4. Real-time planar water reflection: a mirrored scene camera captures the complete scene once per simulation frame, with the water plane excluded to prevent recursion.
+5. GTAO with denoising for screen-space visibility and contact occlusion.
+6. Aerial perspective plus an 8-step spherical-shell volumetric cloud integration using Beer-Lambert extinction and view/sun phase lighting.
+7. Multi-resolution Unreal-style Bloom.
+8. One final `OutputPass` for ACES tone mapping and sRGB conversion.
+9. Atmosphere-only GGX-prefiltered PMREM remains available for other metallic / clearcoat objects.
 
-The pipeline is intentionally centralized. Do not add independent tone mapping or sRGB conversions to intermediate passes.
+The pipeline is intentionally centralized. Do not add independent tone mapping or sRGB conversions to intermediate passes. The planar reflector is updated once per engine frame even though the composer and AO stages render the scene multiple times.
 
 ## Global illumination
 
@@ -41,9 +43,9 @@ The stock r187 `LightProbeGridWebGL` does **not** expose directional depth momen
 
 The site UI is plain HTML and CSS with a small vanilla TypeScript controller and no UI framework or runtime UI dependency. The charcoal glass HUD overlays the live canvas with a minimal FPS / frame-time readout, quick preset buttons, camera reset and UI-hide mode. Desktop uses a 320px right-side inspector; narrow viewports turn it into a touch-draggable bottom sheet. Inputs are pointer-isolated from the canvas, so sliders do not trigger camera orbit.
 
-The atmosphere starts in **dusk** mode. Day, dusk and night presets change the actual sun vector, Rayleigh / Mie scattering, cloud settings, moon visibility, direct and hemispheric light, exposure, aerial perspective and bloom. Custom controls are available for sun height, cloud coverage, procedural cloud depth, mountain haze density, water reflection strength, GI intensity, exposure and bloom. PMREM is refreshed only when committing sky controls or switching presets; water roughness, clearcoat roughness and reflection intensity update directly while dragging. The sky remains a full-screen 3D sky dome throughout every preset.
+The atmosphere starts in **dusk** mode. Day, dusk and night presets change the actual sun vector, Rayleigh / Mie scattering, cloud settings, moon visibility, direct and hemispheric light, exposure, aerial perspective and bloom. Custom controls are available for sun height, cloud coverage, procedural cloud depth, mountain haze density, water reflection strength, GI intensity, exposure and bloom. PMREM is refreshed only when committing sky controls or switching presets; water roughness, clearcoat roughness and reflection intensity update directly while dragging. The sky remains a full-screen 3D sky dome behind the interface at all times; hiding the UI never hides or replaces the 3D viewport. Site typography is unified to high-contrast white.
 
-The foreground sample uses a clear-coated water surface (IOR 1.333) with animated multi-frequency vertex displacement / normal gradients, physically based dielectric and clearcoat Fresnel, and adjustable GGX reflection strength / roughness. The reflection capture includes the sky grade, solar aureole, both cloud shells, moon, galaxy and cloned mountain silhouettes; the reflective water plane is deliberately excluded to avoid recursive feedback. Captures use a 384px cube input and are refreshed after preset or committed sky changes, not every frame. The dusk / night palette intentionally balances physically based lighting with more designed, illustration-like color composition.
+The foreground sample uses a full-scene planar water reflector with an animated mirrored camera. It reflects the sky, sun, cloud shells, mountain silhouettes, scene props and moving objects from the reflected camera view, including objects outside the main camera's screen-space view. The water plane is hidden during its own reflection render to prevent recursion. Reflection capture updates once per simulation frame (not once per composer pass), at a fixed 1024px desktop / 640px mobile target, with multi-tap roughness spread, animated wave distortion and Schlick-style dielectric Fresnel. The water uses an artistic dielectric base tint rather than a full spectral water BRDF. The separate GGX PMREM remains event-driven for other reflective materials.
 
 ## ECS
 
@@ -51,9 +53,9 @@ The foreground sample uses a clear-coated water surface (IOR 1.333) with animate
 
 ## Atmosphere
 
-The sky uses the r187 `Sky` addon for analytic Rayleigh/Mie scattering and its procedural cloud layer. A separate low-cost procedural shader adds stars and a galactic nebula band. A directional sun vector drives the sky and CSM, and a moon mesh is provided.
+The sky uses the r187 `Sky` addon for analytic Rayleigh/Mie scattering, with a stronger sunset color grade, solar aureole and blue-violet upper-sky transition. A separate shader adds stars and a galactic nebula band, and a moon mesh is provided.
 
-The fog pass is a fixed-step, depth-aware height fog / aerial perspective effect. It is not a full-resolution physically simulated cloud-volume solver.
+The main camera's cloud view is now an 8-step spherical-shell volume integration in the post pass. It samples 3D procedural density, applies Beer-Lambert extinction, a sun/view phase approximation and warm twilight lighting. It is a real volume ray-march approximation rather than two visible surface shells, but it is not a multi-scattering spectral atmosphere solver or a high-sample physically based cloud renderer. The procedural two-shell cloud meshes are retained for the planar reflection and GGX environment capture.
 
 ## Design notes
 

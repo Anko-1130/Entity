@@ -147,9 +147,14 @@
           </summary>
           <div class="group-content">
             <div class="setting-row">
-              <div class="setting-label"><label for="water-reflection">水面の反射・フレネル</label><output id="water-reflection-value">78%</output></div>
-              <input id="water-reflection" data-setting="water" type="range" min="0" max="1" step="0.01" value="0.78" />
-              <div class="range-ends"><span>柔らかい水面</span><span>鏡面に近い</span></div>
+              <div class="setting-label"><label for="water-reflection">反射の強さ</label><output id="water-reflection-value">2.65×</output></div>
+              <input id="water-reflection" data-setting="waterReflection" type="range" min="0" max="4" step="0.01" value="2.65" />
+              <div class="range-ends"><span>控えめ</span><span>強く映す</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label"><label for="water-roughness">反射の広がり（粗さ）</label><output id="water-roughness-value">0.17</output></div>
+              <input id="water-roughness" data-setting="waterRoughness" type="range" min="0.04" max="0.65" step="0.01" value="0.17" />
+              <div class="range-ends"><span>鏡面</span><span>柔らかい反射</span></div>
             </div>
           </div>
         </details>

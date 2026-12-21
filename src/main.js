@@ -74,6 +74,10 @@ majorGrid.material.depthWrite = false;
 majorGrid.material.toneMapped = false;
 
 gridGroup.add(minorGrid, majorGrid);
+// Editor helpers render in a dedicated camera layer. Probe captures and game
+// cameras that only use layer 0 never bake the construction grid into the world.
+gridGroup.traverse((helper) => helper.layers.set(31));
+engine.camera.layers.enable(31);
 engine.add(gridGroup);
 
 const worldInspector = new WorldInspector(engine, controls, { grid: gridGroup });

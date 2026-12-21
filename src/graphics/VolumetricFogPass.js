@@ -63,6 +63,8 @@ const shader = {
       // Fixed-step integration keeps the cost predictable.
       const int STEPS = 16;
       float stepLength = rayLength / float(STEPS);
+      float viewHorizon = pow(1.0 - max(rayDir.y, 0.0), 1.35);
+      float densityBoost = 1.0 + viewHorizon * 0.32;
       float opticalDepth = 0.0;
       float sunScatter = 0.0;
       for (int i = 0; i < STEPS; i++) {
@@ -70,7 +72,7 @@ const shader = {
         vec3 p = uCameraPosition + ray * t;
         float heightDensity = exp(-max(p.y - uBaseHeight, -18.0) * uHeightFalloff);
         float noise = 0.94 + 0.06 * hash31(floor(p * 0.022 + uTime * 0.035));
-        float density = uDensity * heightDensity * noise;
+        float density = uDensity * densityBoost * heightDensity * noise;
         opticalDepth += density * stepLength;
         sunScatter += density * exp(-opticalDepth * 0.55);
       }

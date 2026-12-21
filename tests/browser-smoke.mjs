@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const baseURL = "http://127.0.0.1:4173";
+const screenshotDir = "/tmp/entity-editor-qa";
 const server = spawn(process.execPath, [
   "./node_modules/vite/bin/vite.js", "preview",
   "--host", "127.0.0.1", "--port", "4173", "--strictPort",
@@ -47,6 +49,7 @@ try {
 
   const response = await page.goto(baseURL, { waitUntil: "networkidle" });
   assert.equal(response?.status(), 200, "production preview must respond with HTTP 200");
+  await mkdir(screenshotDir, { recursive: true });
   await page.waitForFunction(() => {
     const metrics = document.querySelector("#hud-metrics")?.textContent ?? "";
     return metrics.includes("FPS") && !document.querySelector(".fatal-error");
@@ -65,8 +68,11 @@ try {
   assert.ok(gpu.width > 0 && gpu.height > 0, "the render canvas must have a non-zero drawing buffer");
   assert.ok(gpu.version, "WebGL 2 must report a context version");
   assert.equal(await page.locator(".fatal-error").count(), 0, "startup fallback must not be visible");
+  await page.screenshot({ path: `${screenshotDir}/mobile-dusk.png`, animations: "disabled" });
 
   await page.locator('[data-preset="night"]').click();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `${screenshotDir}/mobile-night.png`, animations: "disabled" });
   assert.equal(await page.locator('[data-preset="night"]').getAttribute("aria-pressed"), "true");
   await page.locator('[data-preset="day"]').click();
   assert.equal(await page.locator('[data-preset="day"]').getAttribute("aria-pressed"), "true");

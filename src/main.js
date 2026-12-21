@@ -1,6 +1,7 @@
 import '../style.css';
 import {
   BoxGeometry,
+  Color,
   CylinderGeometry,
   Mesh,
   MeshPhysicalMaterial,
@@ -34,10 +35,14 @@ const controls = new OrbitControls(engine.camera, canvas);
 controls.target.set(0, 3, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.055;
+controls.enablePan = false;
+controls.rotateSpeed = 0.48;
+controls.zoomSpeed = 0.72;
 controls.minDistance = 5;
 controls.maxDistance = 90;
 controls.maxPolarAngle = Math.PI * 0.49;
 
+// The world is a permanent sky-dome: UI panels float above this canvas only.
 const floor = new Mesh(
   new PlaneGeometry(160, 160),
   new MeshStandardMaterial({ color: 0x343b4b, roughness: 0.88, metalness: 0.08 }),
@@ -62,7 +67,6 @@ const ceramic = new MeshPhysicalMaterial({
 });
 const darkStone = new MeshStandardMaterial({ color: 0x222c3e, roughness: 0.72, metalness: 0.18 });
 
-// Sculptural centerpiece makes specular and indirect-light changes easy to inspect.
 const centerpiece = new Mesh(new TorusKnotGeometry(2.5, 0.62, 240, 32, 2, 5), warmMetal);
 centerpiece.position.set(0, 4.1, 0);
 centerpiece.rotation.x = 0.42;
@@ -78,7 +82,6 @@ orbPositions.forEach((position, index) => {
   engine.add(mesh);
 });
 
-// An ECS-managed sample object demonstrates that scene identity is not the mesh itself.
 const ecsSample = new Mesh(new BoxGeometry(1.1, 1.1, 1.1), darkStone);
 ecsSample.position.set(0, 1.0, -8.4);
 engine.createRenderableEntity(ecsSample);
@@ -116,8 +119,222 @@ const coolPoint = new PointLight(0x65a8ff, 155, 30, 2);
 coolPoint.position.set(7, 5, -4);
 engine.add(coolPoint);
 
+// Day / dusk / night alter the actual sun direction, sky spectrum, cloud layer,
+// atmosphere, direct lighting, exposure and fog rather than swapping a backdrop.
+const presetSettings = {
+  day: {
+    title: 'Daylight', description: '澄んだ青空と、柔らかな自然光。',
+    sunIntensity: 3.0, ambient: 0.12, hemi: 0.55,
+    exposure: 1.12, fog: 0.00026, fogColor: 0x789bb8, bloom: 0.22,
+    warm: 72, cool: 92,
+  },
+  dusk: {
+    title: 'Golden hour', description: '沈みゆく太陽と、薄明の空。',
+    sunIntensity: 3.3, ambient: 0.075, hemi: 0.34,
+    exposure: 1.18, fog: 0.00055, fogColor: 0x9a6274, bloom: 0.40,
+    warm: 185, cool: 155,
+  },
+  night: {
+    title: 'Blue hour', description: '深い藍色の空と、静かな星の光。',
+    sunIntensity: 0.42, ambient: 0.035, hemi: 0.13,
+    exposure: 1.04, fog: 0.00029, fogColor: 0x263b61, bloom: 0.56,
+    warm: 118, cool: 145,
+  },
+};
+
+const inspector = document.querySelector('#inspector');
+const sheetHandle = document.querySelector('#sheet-handle');
+const toast = document.querySelector('#toast');
+const presetName = document.querySelector('#preset-name');
+const presetDescription = document.querySelector('#preset-description');
+const giStatus = document.querySelector('#gi-status');
+const uiToggle = document.querySelector('#toggle-ui');
+let activePreset = 'dusk';
+let toastTimer = 0;
+let lastStatusUpdate = 0;
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 1800);
+}
+
+function setPresetButtons(name) {
+  document.querySelectorAll('[data-preset]').forEach((button) => {
+    const selected = button.dataset.preset === name;
+    button.classList.toggle('is-active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+}
+
+function setRangeValue(id, value, formatted) {
+  const input = document.getElementById(id);
+  const output = document.getElementById(`${id}-value`);
+  if (!input) return;
+  input.value = String(value);
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const ratio = ((Number(value) - min) / (max - min)) * 100;
+  input.style.setProperty('--range-progress', `${Math.max(0, Math.min(100, ratio))}%`);
+  if (output) output.value = formatted;
+}
+
+function applyPreset(name, { capture = true, notify = false } = {}) {
+  const settings = presetSettings[name];
+  if (!settings) return;
+  const skyPreset = engine.atmosphere.setPreset(name);
+  activePreset = name;
+
+  engine.graphics.csm.lights.forEach((light) => { light.intensity = settings.sunIntensity; });
+  engine.ambient.intensity = settings.ambient;
+  engine.hemi.intensity = settings.hemi;
+  engine.graphics.renderer.toneMappingExposure = settings.exposure;
+  engine.graphics.fogPass.density = settings.fog;
+  engine.graphics.fogPass.pass.uniforms.uFogColor.value.setHex(settings.fogColor);
+  engine.graphics.bloomPass.strength = settings.bloom;
+  warmPoint.intensity = settings.warm;
+  coolPoint.intensity = settings.cool;
+
+  if (engine.gi) engine.gi.grid.intensity = 1.0;
+  presetName.textContent = settings.title;
+  presetDescription.textContent = settings.description;
+
+  setPresetButtons(name);
+  setRangeValue('sun-height', skyPreset.sun[1], Number(skyPreset.sun[1]).toFixed(2));
+  setRangeValue('cloud-amount', skyPreset.clouds, `${Math.round(skyPreset.clouds * 100)}%`);
+  setRangeValue('fog-density', settings.fog, settings.fog.toFixed(5));
+  setRangeValue('gi-intensity', 1, '100%');
+  setRangeValue('exposure', settings.exposure, settings.exposure.toFixed(2));
+  setRangeValue('bloom-strength', settings.bloom, settings.bloom.toFixed(2));
+
+  if (capture) engine.refreshEnvironment();
+  if (notify) showToast(`${settings.title} · Atmosphere updated`);
+}
+
+applyPreset('dusk', { capture: false });
+
+// One filtered atmosphere capture supplies physically based reflections to PBR materials.
+engine.refreshEnvironment();
+
+const settingInputs = [...document.querySelectorAll('[data-setting]')];
+for (const input of settingInputs) {
+  input.addEventListener('input', () => {
+    const value = Number(input.value);
+    const id = input.id;
+    const formatted = {
+      sunHeight: value.toFixed(2),
+      clouds: `${Math.round(value * 100)}%`,
+      fog: value.toFixed(5),
+      gi: `${Math.round(value * 100)}%`,
+      exposure: value.toFixed(2),
+      bloom: value.toFixed(2),
+    }[input.dataset.setting];
+    setRangeValue(id, value, formatted);
+
+    activePreset = 'custom';
+    setPresetButtons('custom');
+    presetName.textContent = 'Custom atmosphere';
+    presetDescription.textContent = '光と大気をリアルタイムに調整中。';
+
+    switch (input.dataset.setting) {
+      case 'sunHeight':
+        engine.atmosphere.setSunHeight(value);
+        break;
+      case 'clouds':
+        engine.atmosphere.setCloudCoverage(value);
+        break;
+      case 'fog':
+        engine.graphics.fogPass.density = value;
+        break;
+      case 'gi':
+        if (engine.gi) engine.gi.grid.intensity = value;
+        break;
+      case 'exposure':
+        engine.graphics.renderer.toneMappingExposure = value;
+        break;
+      case 'bloom':
+        engine.graphics.bloomPass.strength = value;
+        break;
+    }
+  });
+
+  // Costly environment filtering happens on release, never on every pointer move.
+  if (input.dataset.setting === 'sunHeight' || input.dataset.setting === 'clouds') {
+    input.addEventListener('change', () => {
+      engine.refreshEnvironment();
+      showToast('Atmosphere reflections refreshed');
+    });
+  }
+}
+
+document.querySelectorAll('[data-preset]').forEach((button) => {
+  button.addEventListener('click', () => applyPreset(button.dataset.preset, { notify: true }));
+});
+
+document.querySelector('#camera-reset').addEventListener('click', () => {
+  engine.camera.position.set(18, 13, 28);
+  controls.target.set(0, 3, 0);
+  controls.update();
+  showToast('Camera view reset');
+});
+
+uiToggle.addEventListener('click', () => {
+  const hidden = document.body.classList.toggle('ui-hidden');
+  uiToggle.setAttribute('aria-pressed', String(hidden));
+  uiToggle.querySelector('span').textContent = hidden ? 'UI表示' : 'UI非表示';
+});
+
+window.addEventListener('keydown', (event) => {
+  if (event.code === 'Escape' && document.body.classList.contains('ui-hidden')) {
+    document.body.classList.remove('ui-hidden');
+    uiToggle.setAttribute('aria-pressed', 'false');
+    uiToggle.querySelector('span').textContent = 'UI非表示';
+  }
+});
+
+document.querySelector('#inspector-close').addEventListener('click', () => {
+  inspector.classList.remove('is-open');
+});
+
+document.querySelector('#refresh-gi').addEventListener('click', () => {
+  if (!engine.gi) return showToast('GI is disabled');
+  engine.gi.requestRefresh();
+  showToast('GI probe refresh queued');
+});
+
+const mobileSheet = window.matchMedia('(max-width: 760px)');
+function toggleSheet(force) {
+  if (!mobileSheet.matches) return;
+  const open = typeof force === 'boolean' ? force : !inspector.classList.contains('is-open');
+  inspector.classList.toggle('is-open', open);
+  sheetHandle.setAttribute('aria-expanded', String(open));
+}
+sheetHandle.addEventListener('pointerdown', (event) => {
+  sheetHandle.dataset.startY = String(event.clientY);
+  sheetHandle.dataset.pointerId = String(event.pointerId);
+  sheetHandle.setPointerCapture(event.pointerId);
+});
+sheetHandle.addEventListener('pointerup', (event) => {
+  const startY = Number(sheetHandle.dataset.startY || event.clientY);
+  const delta = event.clientY - startY;
+  if (Math.abs(delta) > 18) toggleSheet(delta < 0);
+  else toggleSheet();
+  sheetHandle.dataset.startY = '';
+});
+sheetHandle.addEventListener('pointercancel', () => { sheetHandle.dataset.startY = ''; });
+mobileSheet.addEventListener('change', () => {
+  inspector.classList.remove('is-open');
+  sheetHandle.setAttribute('aria-expanded', 'false');
+});
+
+// OrbitControls receives pointer input only from the canvas. Glass UI surfaces
+// sit above it with normal pointer handling, so sliders never fight camera drag.
 const keyState = new Set();
-window.addEventListener('keydown', (event) => keyState.add(event.code));
+window.addEventListener('keydown', (event) => {
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+  keyState.add(event.code);
+});
 window.addEventListener('keyup', (event) => keyState.delete(event.code));
 window.addEventListener('blur', () => keyState.clear());
 
@@ -137,9 +354,12 @@ engine.setFrameHook((dt, elapsed) => {
     engine.camera.position.add(move);
     controls.target.add(move);
   }
-  const sunAngle = 0.72 + Math.sin(elapsed * 0.012) * 0.22;
-  const sunDirection = new Vector3(Math.cos(elapsed * 0.012) * 0.35, sunAngle, -0.6).normalize();
-  engine.atmosphere.setSunDirection(sunDirection);
+
+  if (elapsed - lastStatusUpdate > 0.45) {
+    const status = engine.gi?.status ?? 'GI · DISABLED';
+    giStatus.textContent = status.length > 34 ? status.slice(0, 31) + '…' : status;
+    lastStatusUpdate = elapsed;
+  }
 });
 
 window.addEventListener('beforeunload', () => {
@@ -147,7 +367,7 @@ window.addEventListener('beforeunload', () => {
   engine.dispose();
 }, { once: true });
 
-// Build the atmosphere's GGX-prefiltered reflection map once at load time.\n// Call engine.refreshEnvironment() after major sun / sky changes.\nengine.refreshEnvironment();\n\nengine.start();
+engine.start();
 
 if (import.meta.env.DEV) {
   window.entityEngine = engine;

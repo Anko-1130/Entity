@@ -31,6 +31,10 @@ export class DynamicIrradianceGrid {
     this.grid.position.set(...center);
     this.grid.priority = 10;
     this.grid.name = 'Entity.DynamicIrradianceGrid';
+    // The 3D atlas is allocated by the first bake call. Keep this light out of
+    // the scene's lighting state until that first call has initialized it.
+    this.grid.visible = false;
+    this.hasInitialized = false;
     this.scene.add(this.grid);
 
     this.probeCount = resolution[0] * resolution[1] * resolution[2];
@@ -63,6 +67,10 @@ export class DynamicIrradianceGrid {
         pass: this.pass,
       });
       this.lastError = null;
+      if (!this.hasInitialized) {
+        this.grid.visible = true;
+        this.hasInitialized = true;
+      }
       this.probeIndex++;
       if (this.probeIndex >= this.probeCount) {
         this.probeIndex = 0;

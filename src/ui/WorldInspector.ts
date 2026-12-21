@@ -168,7 +168,8 @@ export class WorldInspector {
     this.setPresetButtons(name);
     this.setRangeValue("sun-height", skyPreset.sun[1], skyPreset.sun[1].toFixed(2));
     this.setRangeValue("cloud-amount", skyPreset.clouds, `${Math.round(skyPreset.clouds * 100)}%`);
-    this.setRangeValue("cloud-depth", settings.depth, settings.depth.toFixed(2));\n    this.setRangeValue("water-reflection", 0.78, "78%");
+    this.setRangeValue("cloud-depth", settings.depth, settings.depth.toFixed(2));
+    this.setRangeValue("water-reflection", 0.78, "78%");
     this.environmentLights.waterMaterial.roughness = 0.36 - 0.78 * 0.24;
     this.environmentLights.waterMaterial.envMapIntensity = 0.7 + 0.78 * 1.5;
     this.setRangeValue("fog-density", settings.fog, settings.fog.toFixed(5));

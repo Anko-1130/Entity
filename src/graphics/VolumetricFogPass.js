@@ -21,6 +21,7 @@ const shader = {
     uCloudInnerRadius: { value: 1404 },
     uCloudOuterRadius: { value: 1620 },
     uCloudDensity: { value: 0.014 },
+    uCloudSteps: { value: 10 },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -49,6 +50,7 @@ const shader = {
     uniform float uCloudInnerRadius;
     uniform float uCloudOuterRadius;
     uniform float uCloudDensity;
+    uniform float uCloudSteps;
 
     float hash31(vec3 p) {
       p = fract(p * 0.1031);
@@ -144,8 +146,8 @@ const shader = {
       float visibleCloudEnd = min(cloudEnd, rayLength);
       if (uCloudCoverage > 0.001 && cloudStart >= 0.0 &&
           visibleCloudEnd > cloudStart && rayDir.y > -0.10) {
-        const int CLOUD_STEPS = 8;
-        float cloudStep = (visibleCloudEnd - cloudStart) / float(CLOUD_STEPS);
+        const int CLOUD_STEPS = 10;
+        float cloudStep = (visibleCloudEnd - cloudStart) / max(uCloudSteps, 1.0);
         float sunsetCloud = exp(-pow((uSunDirection.y - 0.055) / 0.22, 2.0));
         float nightCloud = 1.0 - smoothstep(-0.28, -0.08, uSunDirection.y);
         vec3 sunColor = mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.48, 0.27), sunsetCloud);
@@ -156,6 +158,7 @@ const shader = {
           pow(max(1.0 + phaseG * phaseG - 2.0 * phaseG * sunCosine, 0.035), 1.5);
         vec3 drift = vec3(uCloudTime * 0.012, uCloudTime * 0.003, -uCloudTime * 0.008);
         for (int i = 0; i < CLOUD_STEPS; i++) {
+          if (float(i) >= uCloudSteps) break;
           float t = cloudStart + (float(i) + 0.5) * cloudStep;
           vec3 worldP = uCameraPosition + rayDir * t;
           float shellHeight = clamp((length(worldP) - uCloudInnerRadius) /

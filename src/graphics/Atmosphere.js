@@ -93,10 +93,10 @@ const SKY_GRADE_FRAGMENT = /* glsl */`
     float upper = smoothstep(0.04, 0.92, d.y);
 
     vec3 zenithNight = vec3(0.018, 0.030, 0.105);
-    vec3 zenithTwilight = vec3(0.105, 0.105, 0.30);
+    vec3 zenithTwilight = vec3(0.145, 0.105, 0.36);
     vec3 zenithDay = vec3(0.115, 0.31, 0.62);
     vec3 horizonNight = vec3(0.075, 0.105, 0.22);
-    vec3 horizonTwilight = vec3(0.92, 0.29, 0.20);
+    vec3 horizonTwilight = vec3(1.0, 0.245, 0.115);
     vec3 horizonDay = vec3(0.64, 0.76, 0.88);
 
     vec3 zenith = mix(zenithNight, zenithTwilight, twilight);
@@ -106,12 +106,12 @@ const SKY_GRADE_FRAGMENT = /* glsl */`
     vec2 viewAzimuth = normalize(d.xz + vec2(1e-4));
     vec2 sunAzimuth = normalize(uSunDirection.xz + vec2(1e-4));
     float azimuthAngle = acos(clamp(dot(viewAzimuth, sunAzimuth), -1.0, 1.0));
-    float solarHorizonGlow = exp(-pow(azimuthAngle / 0.78, 2.0)) * twilight;
-    horizonColor = mix(horizonColor, vec3(1.0, 0.34, 0.20), solarHorizonGlow * 0.58);
+    float solarHorizonGlow = exp(-pow(azimuthAngle / 0.92, 2.0)) * twilight;
+    horizonColor = mix(horizonColor, vec3(1.0, 0.29, 0.12), solarHorizonGlow * 0.76);
     vec3 color = mix(horizonColor, zenith, upper * 0.92);
     float twilightBand = twilight * exp(-pow((d.y - 0.18) / 0.25, 2.0));
-    color += vec3(0.42, 0.13, 0.20) * twilightBand * 0.18;
-    float alpha = (0.11 + horizon * 0.28 + twilightBand * 0.10) * (1.0 - night * 0.22);
+    color += vec3(0.54, 0.12, 0.23) * twilightBand * 0.26;
+    float alpha = (0.14 + horizon * 0.34 + twilightBand * 0.14) * (1.0 - night * 0.22);
     alpha *= mix(0.72, 1.0, uMode);
     gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.46));
   }
@@ -128,12 +128,12 @@ const SUN_GLOW_FRAGMENT = /* glsl */`
     float cosine = clamp(dot(d, normalize(uSunDirection)), -1.0, 1.0);
     float angle = acos(cosine);
     float core = exp(-pow(angle / 0.010, 2.0));
-    float innerHalo = exp(-angle * 34.0) * 0.42;
-    float outerHalo = exp(-angle * 8.5) * 0.13;
-    float horizonBloom = exp(-angle * 3.0) * 0.035;
+    float innerHalo = exp(-angle * 30.0) * 0.58;
+    float outerHalo = exp(-angle * 7.2) * 0.19;
+    float horizonBloom = exp(-angle * 2.4) * 0.055;
     float visibility = uSunVisibility;
     float twilight = 1.0 - smoothstep(0.08, 0.48, uSunDirection.y);
-    vec3 warm = vec3(1.0, 0.40, 0.19);
+    vec3 warm = vec3(1.0, 0.31, 0.12);
     vec3 daylight = vec3(0.72, 0.84, 1.0);
     vec3 tint = mix(warm, daylight, 1.0 - twilight * 0.86);
     float glow = (core * 1.7 + innerHalo + outerHalo + horizonBloom) * visibility;
@@ -410,7 +410,7 @@ export class Atmosphere {
   setPreset(name) {
     const presets={
       day:{sun:[0.36,0.78,-0.51],turbidity:2.0,rayleigh:2.0,mie:0.0048,clouds:0.34,depth:0.9,moonEmissive:0.08,moonVisible:false},
-      dusk:{sun:[0.65,0.15,-0.74],turbidity:5.4,rayleigh:2.55,mie:0.009,clouds:0.47,depth:1.2,moonEmissive:0.18,moonVisible:false},
+      dusk:{sun:[0.66,0.075,-0.74],turbidity:6.2,rayleigh:2.75,mie:0.012,clouds:0.58,depth:1.38,moonEmissive:0.18,moonVisible:false},
       night:{sun:[0.45,-0.28,-0.85],turbidity:2.6,rayleigh:1.15,mie:0.0018,clouds:0.28,depth:0.72,moonEmissive:0.68,moonVisible:true},
     };
     const preset=presets[name];

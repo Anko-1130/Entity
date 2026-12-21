@@ -24,6 +24,8 @@ const STAR_FRAGMENT = /* glsl */`
   varying vec3 vDirection;
   uniform float uTime;
   uniform float uVisibility;
+  uniform float uStarIntensity;
+  uniform float uGalaxyIntensity;
 
   float hash31(vec3 p) {
     p = fract(p * 0.1031);
@@ -31,45 +33,100 @@ const STAR_FRAGMENT = /* glsl */`
     return fract((p.x + p.y) * p.z);
   }
   float valueNoise(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
+    vec3 i = floor(p);
+    vec3 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    float n000 = hash31(i), n100 = hash31(i + vec3(1,0,0));
-    float n010 = hash31(i + vec3(0,1,0)), n110 = hash31(i + vec3(1,1,0));
-    float n001 = hash31(i + vec3(0,0,1)), n101 = hash31(i + vec3(1,0,1));
-    float n011 = hash31(i + vec3(0,1,1)), n111 = hash31(i + vec3(1,1,1));
-    return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),
-               mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);
+    float a = hash31(i);
+    float b = hash31(i + vec3(1.0, 0.0, 0.0));
+    float c = hash31(i + vec3(0.0, 1.0, 0.0));
+    float d = hash31(i + vec3(1.0, 1.0, 0.0));
+    float e = hash31(i + vec3(0.0, 0.0, 1.0));
+    float f1 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float g = hash31(i + vec3(0.0, 1.0, 1.0));
+    float h = hash31(i + vec3(1.0, 1.0, 1.0));
+    return mix(
+      mix(mix(a, b, f.x), mix(c, d, f.x), f.y),
+      mix(mix(e, f1, f.x), mix(g, h, f.x), f.y),
+      f.z
+    );
   }
   float fbm(vec3 p) {
-    float v = 0.0, a = 0.55;
-    for (int i=0;i<4;i++) { v += a*valueNoise(p); p=p*2.03+17.17; a*=0.5; }
-    return v;
+    float sum = 0.0;
+    float amplitude = 0.56;
+    for (int octave = 0; octave < 4; octave++) {
+      sum += valueNoise(p) * amplitude;
+      p = p * 2.03 + 17.17;
+      amplitude *= 0.5;
+    }
+    return sum;
   }
+
   void main() {
     vec3 d = normalize(vDirection);
-    float band = exp(-pow((d.y + 0.12*sin(d.x*5.0))*8.5,2.0));
-    float dust = fbm(d*12.0+vec3(0.0,1.7,0.0));
-    float nebula = smoothstep(0.43,0.79,fbm(d*5.5+vec3(0.0,2.0,1.0)));
-    vec3 nebulaColor = mix(vec3(0.025,0.045,0.16),vec3(0.20,0.055,0.24),dust);
-    nebulaColor = mix(nebulaColor,vec3(0.035,0.22,0.31),smoothstep(0.62,0.88,dust));
-    float cloud = band*nebula*(0.25+0.75*dust);
-    vec3 cell = d*620.0, id=floor(cell), local=fract(cell)-0.5;
-    float starHash=hash31(id);
-    vec3 jitter=vec3(hash31(id+1.0),hash31(id+2.0),hash31(id+3.0))-0.5;
-    float starShape=1.0-smoothstep(0.012,0.05,length(local-jitter*0.5));
-    float star=step(0.993,starHash)*starShape;
-    float brightHash=hash31(id+91.7);
-    float bright=step(0.9994,brightHash)*starShape*2.7;
-    float twinkle=0.88+0.12*sin(uTime*(1.1+brightHash*3.0)+starHash*40.0);
-    vec3 starColor=mix(vec3(0.62,0.74,1.0),vec3(1.0,0.77,0.53),brightHash);
-    vec3 color=nebulaColor*cloud*0.75+starColor*(star+bright)*twinkle;
-    float alpha=clamp(cloud*0.58+star+bright,0.0,1.0)*uVisibility;
-    gl_FragColor=vec4(color,alpha);
+
+    // A great-circle galactic plane is aligned with the editor's default view.
+    // Its curved, turbulent band crosses the entire celestial sphere.
+    vec3 galacticNormal = normalize(vec3(0.0, 0.96, -0.29));
+    float latitude = asin(clamp(dot(d, galacticNormal), -1.0, 1.0));
+    float warp = 0.045 * sin(d.x * 4.3 + d.z * 2.1)
+               + 0.018 * sin(d.x * 11.0 - d.y * 5.0);
+    float galacticBand = exp(-pow((latitude - warp) / 0.19, 2.0));
+
+    float broad = fbm(d * 17.0 + vec3(0.0, 2.7, 4.1));
+    float clouds = fbm(d * 43.0 + vec3(5.2, 1.4, 8.1));
+    float filaments = fbm(d * 91.0 - vec3(3.7, 8.2, 1.3));
+    float structure = broad * 0.46 + clouds * 0.37 + filaments * 0.17;
+    float gas = smoothstep(0.34, 0.72, structure);
+    float dustNoise = fbm(d * 67.0 + vec3(9.1, 2.2, 6.4));
+    float dustLanes = smoothstep(0.52, 0.76, dustNoise);
+    float nebula = galacticBand * gas * (0.46 + 0.54 * clouds);
+    nebula *= 1.0 - dustLanes * 0.62;
+
+    vec3 deepIndigo = vec3(0.018, 0.030, 0.095);
+    vec3 violetGas = vec3(0.15, 0.055, 0.27);
+    vec3 roseGas = vec3(0.26, 0.085, 0.20);
+    vec3 ionizedTeal = vec3(0.025, 0.15, 0.22);
+    vec3 nebulaColor = mix(deepIndigo, violetGas, smoothstep(0.38, 0.72, clouds));
+    nebulaColor = mix(nebulaColor, roseGas, smoothstep(0.48, 0.78, broad) * 0.48);
+    nebulaColor = mix(nebulaColor, ionizedTeal, smoothstep(0.55, 0.82, filaments) * 0.42);
+    vec3 galaxyLight = nebulaColor * nebula * 0.52 * uGalaxyIntensity;
+
+    // Deterministic direction-space cells keep stars evenly distributed over
+    // the whole sky instead of clustering them only along the Milky Way.
+    vec3 cell = d * 285.0;
+    vec3 cellId = floor(cell);
+    vec3 local = fract(cell) - 0.5;
+    float seed = hash31(cellId);
+    vec3 jitter = vec3(
+      hash31(cellId + 1.17),
+      hash31(cellId + 2.31),
+      hash31(cellId + 3.79)
+    ) - 0.5;
+    float starRadius = mix(0.055, 0.13, hash31(cellId + 11.3));
+    float starDistance = length(local - jitter * 0.46);
+    float starShape = 1.0 - smoothstep(starRadius * 0.58, starRadius, starDistance);
+    float star = step(0.987, seed) * starShape;
+
+    float brightSeed = hash31(cellId + 91.7);
+    float brightStar = step(0.99972, brightSeed) * starShape;
+    float twinkle = 0.94 + 0.06 * sin(uTime * (0.8 + brightSeed * 2.1) + seed * 41.0);
+    vec3 starTint = mix(vec3(0.56, 0.70, 1.0), vec3(1.0, 0.80, 0.62), brightSeed);
+    float stellarEnergy = (star * 0.48 + brightStar * 1.10) * twinkle * uStarIntensity;
+    vec3 stellarLight = starTint * stellarEnergy;
+
+    // Very restrained diffraction on only the rare brighter stars.
+    float crossX = exp(-abs(local.y - jitter.y * 0.46) * 95.0)
+                 * exp(-abs(local.x - jitter.x * 0.46) * 13.0);
+    float crossY = exp(-abs(local.x - jitter.x * 0.46) * 95.0)
+                 * exp(-abs(local.y - jitter.y * 0.46) * 13.0);
+    stellarLight += starTint * (crossX + crossY) * brightStar * 0.10 * uStarIntensity;
+
+    vec3 color = galaxyLight + stellarLight;
+    float alpha = clamp(nebula * 0.42 + star + brightStar, 0.0, 1.0) * uVisibility;
+    color *= uVisibility;
+    gl_FragColor = vec4(color, alpha);
   }
-`;
-
-
-const ATMOSPHERE_OVERLAY_VERTEX = /* glsl */`
+`;const ATMOSPHERE_OVERLAY_VERTEX = /* glsl */`
   varying vec3 vDirection;
   void main() {
     vDirection = normalize(position);
@@ -87,38 +144,39 @@ const SKY_GRADE_FRAGMENT = /* glsl */`
   void main() {
     vec3 d = normalize(vDirection);
     float sunY = uSunDirection.y;
-    float twilight = exp(-pow((sunY - 0.055) / 0.24, 2.0));
-    float daylight = smoothstep(0.10, 0.48, sunY);
-    float night = 1.0 - smoothstep(-0.12, 0.12, sunY);
-    float horizon = exp(-pow((d.y - 0.055) / 0.23, 2.0));
-    float upper = smoothstep(0.04, 0.92, d.y);
+    float twilight = exp(-pow((sunY - 0.045) / 0.18, 2.0));
+    float daylight = smoothstep(0.08, 0.44, sunY);
+    float night = 1.0 - smoothstep(-0.16, 0.10, sunY);
+    float horizon = exp(-pow((d.y - 0.025) / 0.20, 2.0));
+    float upper = smoothstep(-0.04, 0.82, d.y);
 
-    vec3 zenithNight = vec3(0.018, 0.030, 0.105);
-    vec3 zenithTwilight = vec3(0.145, 0.105, 0.36);
-    vec3 zenithDay = vec3(0.115, 0.31, 0.62);
-    vec3 horizonNight = vec3(0.075, 0.105, 0.22);
-    vec3 horizonTwilight = vec3(1.0, 0.245, 0.115);
-    vec3 horizonDay = vec3(0.64, 0.76, 0.88);
+    vec3 zenithNight = vec3(0.006, 0.014, 0.050);
+    vec3 zenithTwilight = vec3(0.035, 0.070, 0.19);
+    vec3 zenithDay = vec3(0.12, 0.32, 0.62);
+    vec3 horizonNight = vec3(0.025, 0.045, 0.105);
+    vec3 horizonTwilight = vec3(0.72, 0.235, 0.16);
+    vec3 horizonDay = vec3(0.54, 0.72, 0.88);
 
     vec3 zenith = mix(zenithNight, zenithTwilight, twilight);
     zenith = mix(zenith, zenithDay, daylight);
     vec3 horizonColor = mix(horizonNight, horizonTwilight, twilight);
     horizonColor = mix(horizonColor, horizonDay, daylight);
+
     vec2 viewAzimuth = normalize(d.xz + vec2(1e-4));
     vec2 sunAzimuth = normalize(uSunDirection.xz + vec2(1e-4));
     float azimuthAngle = acos(clamp(dot(viewAzimuth, sunAzimuth), -1.0, 1.0));
-    float solarHorizonGlow = exp(-pow(azimuthAngle / 0.92, 2.0)) * twilight;
-    horizonColor = mix(horizonColor, vec3(1.0, 0.29, 0.12), solarHorizonGlow * 0.76);
-    vec3 color = mix(horizonColor, zenith, upper * 0.92);
-    float twilightBand = twilight * exp(-pow((d.y - 0.18) / 0.25, 2.0));
-    color += vec3(0.54, 0.12, 0.23) * twilightBand * 0.26;
-    float alpha = (0.14 + horizon * 0.34 + twilightBand * 0.14) * (1.0 - night * 0.22);
-    alpha *= mix(0.72, 1.0, uMode);
-    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.46));
-  }
-`;
+    float solarHorizonGlow = exp(-pow(azimuthAngle / 0.72, 2.0)) * twilight;
+    horizonColor = mix(horizonColor, vec3(1.0, 0.42, 0.25), solarHorizonGlow * 0.34);
 
-const SUN_GLOW_FRAGMENT = /* glsl */`
+    vec3 color = mix(horizonColor, zenith, upper);
+    float twilightBand = twilight * exp(-pow((d.y - 0.15) / 0.30, 2.0));
+    color += vec3(0.12, 0.065, 0.16) * twilightBand * 0.18;
+    float alpha = 0.035 + horizon * 0.14 + twilightBand * 0.045;
+    alpha *= 1.0 - night * 0.26;
+    alpha *= mix(0.82, 1.0, uMode);
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.22));
+  }
+`;const SUN_GLOW_FRAGMENT = /* glsl */`
   precision highp float;
   varying vec3 vDirection;
   uniform vec3 uSunDirection;
@@ -128,21 +186,18 @@ const SUN_GLOW_FRAGMENT = /* glsl */`
     vec3 d = normalize(vDirection);
     float cosine = clamp(dot(d, normalize(uSunDirection)), -1.0, 1.0);
     float angle = acos(cosine);
-    float core = exp(-pow(angle / 0.010, 2.0));
-    float innerHalo = exp(-angle * 30.0) * 0.58;
-    float outerHalo = exp(-angle * 7.2) * 0.19;
-    float horizonBloom = exp(-angle * 2.4) * 0.055;
-    float visibility = uSunVisibility;
+    float core = exp(-pow(angle / 0.012, 2.0)) * 0.16;
+    float innerHalo = exp(-angle * 25.0) * 0.050;
+    float outerHalo = exp(-angle * 7.0) * 0.018;
+    float horizonBloom = exp(-angle * 2.8) * 0.008;
     float twilight = 1.0 - smoothstep(0.08, 0.48, uSunDirection.y);
-    vec3 warm = vec3(1.0, 0.31, 0.12);
-    vec3 daylight = vec3(0.72, 0.84, 1.0);
-    vec3 tint = mix(warm, daylight, 1.0 - twilight * 0.86);
-    float glow = (core * 1.7 + innerHalo + outerHalo + horizonBloom) * visibility;
-    gl_FragColor = vec4(tint * glow, clamp(glow * 0.8, 0.0, 0.92));
+    vec3 warm = vec3(1.0, 0.48, 0.30);
+    vec3 daylight = vec3(0.78, 0.88, 1.0);
+    vec3 tint = mix(warm, daylight, 1.0 - twilight * 0.82);
+    float glow = (core + innerHalo + outerHalo + horizonBloom) * uSunVisibility;
+    gl_FragColor = vec4(tint * glow, clamp(glow * 0.42, 0.0, 0.12));
   }
-`;
-
-const CLOUD_VERTEX = /* glsl */`
+`;const CLOUD_VERTEX = /* glsl */`
   varying vec3 vDirection;
   void main() {
     vDirection = normalize(position);
@@ -383,7 +438,12 @@ export class Atmosphere {
     this.galaxy=new Mesh(
       new SphereGeometry(radius*0.985,32,24),
       new ShaderMaterial({
-        uniforms:{uTime:{value:0},uVisibility:{value:1}},
+        uniforms:{
+          uTime:{value:0},
+          uVisibility:{value:1},
+          uStarIntensity:{value:1.0},
+          uGalaxyIntensity:{value:1.0},
+        },
         vertexShader:STAR_VERTEX,fragmentShader:STAR_FRAGMENT,
         side:BackSide,transparent:true,depthWrite:false,depthTest:true,
         blending:AdditiveBlending,toneMapped:false,
@@ -411,9 +471,9 @@ export class Atmosphere {
 
   setPreset(name) {
     const presets={
-      day:{sun:[0.36,0.78,-0.51],turbidity:2.0,rayleigh:2.0,mie:0.0048,clouds:0.34,depth:0.9,moonEmissive:0.08,moonVisible:false},
-      dusk:{sun:[0.66,0.075,-0.74],turbidity:6.2,rayleigh:2.75,mie:0.012,clouds:0.58,depth:1.38,moonEmissive:0.18,moonVisible:false},
-      night:{sun:[0.45,-0.28,-0.85],turbidity:2.6,rayleigh:1.15,mie:0.0018,clouds:0.28,depth:0.72,moonEmissive:0.68,moonVisible:true},
+      day:{sun:[0.36,0.78,-0.51],turbidity:2.2,rayleigh:2.1,mie:0.0044,clouds:0.30,depth:0.92,moonEmissive:0.08,moonVisible:false},
+      dusk:{sun:[0.66,0.075,-0.74],turbidity:3.0,rayleigh:2.55,mie:0.0068,clouds:0.46,depth:1.12,moonEmissive:0.18,moonVisible:false},
+      night:{sun:[0.45,-0.28,-0.85],turbidity:2.0,rayleigh:1.35,mie:0.0014,clouds:0.30,depth:0.82,moonEmissive:0.68,moonVisible:true},
     };
     const preset=presets[name];
     if(!preset) throw new RangeError(`Unknown atmosphere preset: ${name}`);
@@ -451,9 +511,20 @@ export class Atmosphere {
     this.cloudHigh.material.uniforms.uDepth.value = Math.max(0.35, Math.min(2.0, value * 0.78));
   }
 
+
+  setStarIntensity(amount) {
+    const value = Math.max(0, Math.min(2, amount));
+    this.galaxy.material.uniforms.uStarIntensity.value = value;
+  }
+
+  setGalaxyIntensity(amount) {
+    const value = Math.max(0, Math.min(2, amount));
+    this.galaxy.material.uniforms.uGalaxyIntensity.value = value;
+  }
+
   setSunDirection(direction) {
     this.sunDirection.copy(direction).normalize();
-    this.galaxy.material.uniforms.uVisibility.value=1.0-Math.min(1,Math.max(0,(this.sunDirection.y+0.12)/0.30));
+    this.galaxy.material.uniforms.uVisibility.value = 1.0 - smoothstepCompat(-0.16, 0.10, this.sunDirection.y);
     for (const layer of this.cloudLayers) layer.material.uniforms.uSunDirection.value.copy(this.sunDirection);
     this.skyGrade.material.uniforms.uSunDirection.value.copy(this.sunDirection);
     this.sunGlow.material.uniforms.uSunDirection.value.copy(this.sunDirection);

@@ -24,7 +24,7 @@ The engine has one linear-HDR pipeline:
 1. Three.js physically based scene rendering into a `HalfFloatType` target with four-cascade practical CSM (2048² per cascade by default) and soft PCF shadows.
 2. Real-time planar water reflection: a mirrored scene camera captures the full reflected view once per simulation frame, with the water plane excluded to prevent recursion.
 3. GTAO with denoising for screen-space visibility and contact occlusion.
-4. Aerial perspective plus an 8-step spherical-shell volumetric cloud integration using Beer-Lambert extinction, secondary sun-ray extinction and a low-order multiple-scattering approximation.
+4. Aerial perspective plus a 6-step mobile / 10-step desktop spherical-shell volumetric cloud integration using Beer-Lambert extinction, secondary sun-ray extinction and a low-order multiple-scattering approximation.
 5. Multi-resolution Unreal-style Bloom.
 6. One final `OutputPass` for ACES tone mapping and sRGB conversion.
 7. Atmosphere-only GGX-prefiltered PMREM remains available for other metallic / clearcoat objects.
@@ -53,7 +53,7 @@ The foreground sample uses a full-scene planar water reflector with an animated 
 
 The sky uses the r187 `Sky` addon for analytic Rayleigh/Mie scattering, with a stronger sunset color grade, solar aureole and blue-violet upper-sky transition. A separate shader adds stars and a galactic nebula band, and a moon mesh is provided.
 
-The main camera's cloud view is now an 8-step spherical-shell volume integration in the post pass. It samples 3D procedural density, applies Beer-Lambert extinction, a sun/view phase approximation and warm twilight lighting. It is a real volume ray-march with Beer-Lambert extinction, secondary sun-ray attenuation and a low-order multiple-scattering approximation. It is not a high-sample spectral cloud solver and still trades sample count for real-time performance. The procedural two-shell cloud meshes are retained for the planar reflection and GGX environment capture.
+The main camera's cloud view is now a 6-step mobile / 10-step desktop spherical-shell volume integration in the post pass. It samples 3D procedural density, applies Beer-Lambert extinction, view/sun phase lighting, secondary sun-ray attenuation and a low-order multiple-scattering approximation with warm twilight scattering. It is not a high-sample spectral cloud solver and still trades sample count for real-time performance. The procedural two-shell cloud meshes are retained for the planar reflection and GGX environment capture.
 
 ## Design notes
 

@@ -20,7 +20,7 @@ import { VolumetricFogPass } from './VolumetricFogPass.js';
 
 /** One HDR pipeline: linear scene -> GTAO -> aerial perspective -> bloom -> ACES/sRGB. */
 export class GraphicsPipeline {
-  constructor(canvas, scene, camera, { shadowSize = 2048, exposure = 1.12 } = {}) {
+  constructor(canvas, scene, camera, { shadowSize = 2048, exposure = 1.0 } = {}) {
     const context = canvas.getContext('webgl2', {
       alpha: false,
       antialias: true,
@@ -56,7 +56,7 @@ export class GraphicsPipeline {
       shadowMapSize: shadowSize,
       shadowBias: 0.000015,
       lightDirection: initialSunDirection.clone().negate(),
-      lightIntensity: 3.0,
+      lightIntensity: 2.35,
       lightNear: 1,
       lightFar: 900,
       lightMargin: 160,
@@ -89,7 +89,7 @@ export class GraphicsPipeline {
     });
     this.gtaoPass.updatePdMaterial({ lumaPhi: 8, depthPhi: 2.5, normalPhi: 3, radius: 8 });
     this.fogPass = new VolumetricFogPass(this.gtaoPass, camera);
-    this.bloomPass = new UnrealBloomPass(size, 0.32, 0.68, 1.18);
+    this.bloomPass = new UnrealBloomPass(size, 0.12, 0.48, 1.42);
     this.outputPass = new OutputPass();
 
     this.composer.addPass(this.renderPass);

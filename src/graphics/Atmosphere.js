@@ -109,7 +109,7 @@ const CLOUD_FRAGMENT = /* glsl */`
     float detail=fbm(d*(18.0+depth*12.0)-drift*1.7);
     float wisps=fbm(d*34.0+drift*2.3);
     float field=broad*0.62+detail*0.27+wisps*0.11;
-    float threshold=0.79-uCoverage*0.42;
+    float threshold=0.62-uCoverage*0.34;
     float body=smoothstep(threshold,threshold+0.13,field);
     float edge=smoothstep(threshold-0.04,threshold+0.20,field);
     float horizonFade=smoothstep(-0.22,-0.015,d.y)*0.82+0.18;
@@ -183,7 +183,6 @@ export class Atmosphere {
 
   update(dt) {
     this.time+=Math.min(dt,0.05);
-    this.sky.material.uniforms.time.value=this.time;
     this.clouds.material.uniforms.uTime.value=this.time;
     this.galaxy.material.uniforms.uTime.value=this.time;
   }

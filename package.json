@@ -8,7 +8,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "check": "node --check src/main.js && node --check src/Engine.js && node --check src/graphics/Renderer.js && node --check src/graphics/DDGI.js && node --check src/graphics/Atmosphere.js && node --check src/graphics/VolumetricFogPass.js && node --check src/core/World.js"
+    "check": "node --check src/main.js && node --check src/Engine.js && node --check src/graphics/Renderer.js && node --check src/graphics/DDGI.js && node --check src/graphics/Atmosphere.js && node --check src/graphics/VolumetricFogPass.js && node --check src/core/World.js && node --check src/graphics/EnvironmentLighting.js"
   },
   "dependencies": {
     "three": "0.187.0"

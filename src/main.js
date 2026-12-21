@@ -328,6 +328,15 @@ document.querySelector('#camera-reset').addEventListener('click', () => {
   showToast('Camera view reset');
 });
 
+canvas.addEventListener('pointerdown', (event) => {
+  if (!document.body.classList.contains('ui-hidden')) return;
+  document.body.classList.remove('ui-hidden');
+  uiToggle.setAttribute('aria-pressed', 'false');
+  uiToggle.querySelector('span').textContent = 'UI非表示';
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, { capture: true });
+
 uiToggle.addEventListener('click', () => {
   const hidden = document.body.classList.toggle('ui-hidden');
   uiToggle.setAttribute('aria-pressed', String(hidden));
@@ -352,7 +361,7 @@ document.querySelector('#refresh-gi').addEventListener('click', () => {
   showToast('GI probe refresh queued');
 });
 
-const mobileSheet = window.matchMedia('(max-width: 760px)');
+const mobileSheet = window.matchMedia('(max-width: 900px)');
 function toggleSheet(force) {
   if (!mobileSheet.matches) return;
   const open = typeof force === 'boolean' ? force : !inspector.classList.contains('is-open');

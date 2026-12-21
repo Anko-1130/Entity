@@ -234,6 +234,7 @@ const CLOUD_FRAGMENT = /* glsl */`
     color = mix(color, sunlit, clamp(rim * 1.65, 0.0, 0.86));
     color *= mix(0.92, 1.06, detail);
     gl_FragColor = vec4(color, clamp(alpha, 0.0, mix(0.80, 0.38, upperLayer)));
+  }
 `;
 
 const CLOUD_HIGH_FRAGMENT = /* glsl */`

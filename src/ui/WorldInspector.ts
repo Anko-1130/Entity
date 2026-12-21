@@ -237,8 +237,10 @@ export class WorldInspector {
     if (!this.mobileSheet.matches) return;
     const open = force ?? !this.inspector.classList.contains("is-open");
     this.inspector.classList.toggle("is-open", open);
-    requireElement<HTMLElement>("inspector-scroll").inert = !open;
-    requireElement<HTMLElement>("inspector-foot").inert = !open;
+    const scroll = requireElement<HTMLElement>("inspector-scroll");
+    const foot = requireElement<HTMLElement>("inspector-foot");
+    scroll.inert = !open;
+    foot.inert = !open;
     this.sheetHandle.setAttribute("aria-expanded", String(open));
   }
 
@@ -339,7 +341,7 @@ export class WorldInspector {
     }, { signal });
 
     requireElement<HTMLButtonElement>("inspector-close").addEventListener("click", () => {
-      this.inspector.classList.remove("is-open");
+      this.toggleSheet(false);
     }, { signal });
   }
 

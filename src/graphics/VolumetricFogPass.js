@@ -1,4 +1,4 @@
-import { Color } from 'three';
+import { Color, Vector3 } from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 const shader = {
@@ -213,6 +213,7 @@ export class VolumetricFogPass {
     this.pass.uniforms.uInverseProjection.value = camera.projectionMatrixInverse;
     this.pass.uniforms.uCameraWorld.value = camera.matrixWorld;
     this.pass.uniforms.uCameraPosition.value = camera.position;
+    this.pass.uniforms.uSunDirection.value = new Vector3(0, 1, 0);
     this.pass.uniforms.uFogColor.value = new Color(0x557fa8);
     this.enabled = true;
     this.density = 0.00042;

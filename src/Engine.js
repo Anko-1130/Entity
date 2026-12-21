@@ -5,10 +5,11 @@ import {
   PerspectiveCamera,
   Scene,
 } from 'three';
-import { World, Renderable, Transform, TransformSyncSystem } from './core/World.js';
+import { World, Renderable, TransformSyncSystem } from './core/World.js';
 import { GraphicsPipeline } from './graphics/Renderer.js';
 import { DynamicIrradianceGrid } from './graphics/DDGI.js';
 import { Atmosphere } from './graphics/Atmosphere.js';
+import { EnvironmentLighting } from './graphics/EnvironmentLighting.js';
 
 export class Engine {
   constructor(canvas, { enableGI = true } = {}) {
@@ -26,6 +27,9 @@ export class Engine {
     this.scene.add(this.ambient, this.hemi);
 
     this.graphics = new GraphicsPipeline(canvas, this.scene, this.camera);
+    this.environmentLighting = new EnvironmentLighting(
+      this.graphics.renderer, this.scene, this.atmosphere,
+    );
     this.gi = enableGI ? new DynamicIrradianceGrid(this.graphics.renderer, this.scene) : null;
     this.running = false;
     this.lastFrame = 0;
@@ -60,6 +64,11 @@ export class Engine {
     const renderable = this.world.get(entity, Renderable);
     if (renderable?.object3D?.parent === this.scene) this.scene.remove(renderable.object3D);
     return this.world.destroyEntity(entity);
+  }
+
+  /** Rebuild the static GGX IBL after a major environment / sun change. */
+  refreshEnvironment() {
+    return this.environmentLighting.capture();
   }
 
   setFrameHook(callback) { this.frameHook = callback; }
@@ -98,7 +107,7 @@ export class Engine {
   }
 
   #updateHud() {
-    if (this.hud.status) this.hud.status.textContent = 'WEBGL2 · THREE R187 · ACES HDR';
+    if (this.hud.status) this.hud.status.textContent = 'WEBGL2 · THREE R187 · ACES HDR · PMREM IBL';
     if (this.hud.metrics) {
       this.hud.metrics.textContent =
         `${this.fps.toFixed(0)} FPS · ${this.frameMs.toFixed(1)} MS · ${this.graphics.metrics.calls} DRAWS`;
@@ -110,6 +119,7 @@ export class Engine {
     this.stop();
     document.removeEventListener('visibilitychange', this._onVisibility);
     this.gi?.dispose();
+    this.environmentLighting.dispose();
     this.atmosphere.dispose();
     this.graphics.dispose();
     this.world.clear();

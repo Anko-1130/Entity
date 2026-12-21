@@ -74,7 +74,7 @@ waterMaterial.onBeforeCompile = (shader) => {
   );
 };
 waterMaterial.customProgramCacheKey = () => 'entity-water-ripple-v1';
-const floor = new Mesh(new PlaneGeometry(160, 160, 1, 1), waterMaterial);
+const floor = new Mesh(new PlaneGeometry(160, 160, 96, 96), waterMaterial);
 floor.rotation.x = -Math.PI / 2;
 
 floor.position.y = -0.08;
@@ -195,6 +195,7 @@ const worldInspector = new WorldInspector(engine, controls, {
   warmPoint,
   coolPoint,
   mountainMaterials,
+  waterMaterial,
 });
 
 // OrbitControls receives pointer input only from the canvas. Glass UI surfaces

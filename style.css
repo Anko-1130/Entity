@@ -199,6 +199,7 @@ button { color: inherit; }
   font-weight: 600;
   letter-spacing: .02em;
 }
+.inspector-close { display: none; }
 .icon-button { width: 30px; height: 30px; padding: 0; color: #8d95a1; }
 .icon-button svg { width: 14px; height: 14px; }
 .inspector-scroll {

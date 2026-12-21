@@ -37,7 +37,7 @@ export class GraphicsPipeline {
     this.scene = scene;
     this.camera = camera;
     this.renderer = new WebGLRenderer({ canvas, context, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.25 : 1.65));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
@@ -135,6 +135,7 @@ export class GraphicsPipeline {
     const height = Math.max(1, window.innerHeight);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.25 : 1.65));
     this.renderer.setSize(width, height, false);
     this.composer.setSize(width, height);
     this.csm.updateFrustums();

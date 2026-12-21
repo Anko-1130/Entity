@@ -103,6 +103,11 @@ const SKY_GRADE_FRAGMENT = /* glsl */`
     zenith = mix(zenith, zenithDay, daylight);
     vec3 horizonColor = mix(horizonNight, horizonTwilight, twilight);
     horizonColor = mix(horizonColor, horizonDay, daylight);
+    vec2 viewAzimuth = normalize(d.xz + vec2(1e-4));
+    vec2 sunAzimuth = normalize(uSunDirection.xz + vec2(1e-4));
+    float azimuthAngle = acos(clamp(dot(viewAzimuth, sunAzimuth), -1.0, 1.0));
+    float solarHorizonGlow = exp(-pow(azimuthAngle / 0.78, 2.0)) * twilight;
+    horizonColor = mix(horizonColor, vec3(1.0, 0.34, 0.20), solarHorizonGlow * 0.58);
     vec3 color = mix(horizonColor, zenith, upper * 0.92);
     float twilightBand = twilight * exp(-pow((d.y - 0.18) / 0.25, 2.0));
     color += vec3(0.42, 0.13, 0.20) * twilightBand * 0.18;
@@ -214,7 +219,8 @@ const CLOUD_FRAGMENT = /* glsl */`
 
     // A cheap directional density probe approximates self-shadowing without a volume ray march.
     float sunProbe = noise3(p - sun * (0.22 + 0.10 * depth));
-    float selfShadow = smoothstep(0.26, 0.72, sunProbe);
+    float cloudBody = smoothstep(threshold + 0.03, threshold + 0.22, field);
+    float selfShadow = smoothstep(0.26, 0.72, sunProbe) * cloudBody;
     float viewSun = max(dot(d, sun), 0.0);
     float forwardScatter = pow(viewSun, mix(7.0, 11.0, upperLayer));
     float rim = pow(1.0 - density, 2.2) * forwardScatter;

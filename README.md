@@ -41,9 +41,9 @@ The stock r187 `LightProbeGridWebGL` does **not** expose directional depth momen
 
 The site UI is plain HTML and CSS with a small vanilla TypeScript controller and no UI framework or runtime UI dependency. The charcoal glass HUD overlays the live canvas with a minimal FPS / frame-time readout, quick preset buttons, camera reset and UI-hide mode. Desktop uses a 320px right-side inspector; narrow viewports turn it into a touch-draggable bottom sheet. Inputs are pointer-isolated from the canvas, so sliders do not trigger camera orbit.
 
-The atmosphere starts in **dusk** mode. Day, dusk and night presets change the actual sun vector, Rayleigh / Mie scattering, cloud settings, moon visibility, direct and hemispheric light, exposure, aerial perspective and bloom. Custom controls are available for sun height, cloud coverage, fog density, GI intensity, exposure and bloom. The sky remains a full-screen 3D sky dome throughout every preset.
+The atmosphere starts in **dusk** mode. Day, dusk and night presets change the actual sun vector, Rayleigh / Mie scattering, cloud settings, moon visibility, direct and hemispheric light, exposure, aerial perspective and bloom. Custom controls are available for sun height, cloud coverage, procedural cloud depth, mountain haze density, water reflection strength, GI intensity, exposure and bloom. PMREM is refreshed only when committing sky controls or switching presets; water roughness and reflection intensity update directly while dragging. The sky remains a full-screen 3D sky dome throughout every preset.
 
-The foreground sample uses a clear-coated reflective water-like surface, sculptural metallic forms and layered horizon ridges. The dusk / night palette intentionally balances physically based lighting with more designed, illustration-like color composition.
+The foreground sample uses a clear-coated water-like surface with animated multi-frequency normal ripples and GGX environment reflections, sculptural metallic forms and layered horizon ridges. Water roughness and environment reflection intensity are adjustable from the inspector. The dusk / night palette intentionally balances physically based lighting with more designed, illustration-like color composition.
 
 ## ECS
 

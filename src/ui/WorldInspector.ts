@@ -62,6 +62,7 @@ interface PresetSettings {
   warm: number;
   cool: number;
   mountains: number[];
+  depth: number;
 }
 
 const PRESETS: Record<TimePreset, PresetSettings> = {
@@ -69,19 +70,19 @@ const PRESETS: Record<TimePreset, PresetSettings> = {
     title: "Daylight", description: "澄んだ青空と、柔らかな自然光。",
     sunIntensity: 3.0, ambient: 0.12, hemi: 0.55,
     exposure: 1.12, fog: 0.00026, fogColor: 0x789bb8, bloom: 0.22,
-    warm: 72, cool: 92, mountains: [0x8095a6, 0x5c7186, 0x344b5d],
+    warm: 72, cool: 92, mountains: [0x8095a6, 0x5c7186, 0x344b5d], depth: 0.9,
   },
   dusk: {
     title: "Golden hour", description: "沈みゆく太陽と、薄明の空。",
     sunIntensity: 3.3, ambient: 0.075, hemi: 0.34,
     exposure: 1.18, fog: 0.00055, fogColor: 0x9a6274, bloom: 0.40,
-    warm: 185, cool: 155, mountains: [0x70627c, 0x4e405f, 0x263449],
+    warm: 185, cool: 155, mountains: [0x70627c, 0x4e405f, 0x263449], depth: 1.2,
   },
   night: {
     title: "Blue hour", description: "深い藍色の空と、静かな星の光。",
     sunIntensity: 0.42, ambient: 0.035, hemi: 0.13,
     exposure: 1.04, fog: 0.00029, fogColor: 0x263b61, bloom: 0.56,
-    warm: 118, cool: 145, mountains: [0x29314e, 0x1e2944, 0x121d31],
+    warm: 118, cool: 145, mountains: [0x29314e, 0x1e2944, 0x121d31], depth: 0.72,
   },
 };
 

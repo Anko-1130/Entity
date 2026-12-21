@@ -243,22 +243,79 @@ export class Atmosphere {
     this.sky.material.uniforms.mieDirectionalG.value=0.82;
     this.scene.add(this.sky);
 
-    this.clouds=new Mesh(
-      new SphereGeometry(radius*0.972,64,48),
+    this.skyGrade = new Mesh(
+      new SphereGeometry(radius * 0.999, 32, 24),
       new ShaderMaterial({
-        uniforms:{
-          uTime:{value:0}, uCoverage:{value:0.47}, uDepth:{value:1.0},
-          uSunDirection:{value:this.sunDirection.clone()},
+        uniforms: {
+          uSunDirection: { value: this.sunDirection.clone() },
+          uMode: { value: 1.0 },
         },
-        vertexShader:CLOUD_VERTEX, fragmentShader:CLOUD_FRAGMENT,
-        side:BackSide, transparent:true, depthWrite:false, depthTest:true,
-        toneMapped:false,
+        vertexShader: ATMOSPHERE_OVERLAY_VERTEX,
+        fragmentShader: SKY_GRADE_FRAGMENT,
+        side: BackSide,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        toneMapped: false,
       }),
     );
-    this.clouds.name='Entity.Atmosphere.CloudLayers';
-    this.clouds.frustumCulled=false;
-    this.clouds.renderOrder=1;
-    this.scene.add(this.clouds);
+    this.skyGrade.name = 'Entity.Atmosphere.SkyColorGrade';
+    this.skyGrade.frustumCulled = false;
+    this.skyGrade.renderOrder = 1;
+    this.scene.add(this.skyGrade);
+
+    this.sunGlow = new Mesh(
+      new SphereGeometry(radius * 0.998, 32, 24),
+      new ShaderMaterial({
+        uniforms: {
+          uSunDirection: { value: this.sunDirection.clone() },
+          uSunVisibility: { value: 1.0 },
+        },
+        vertexShader: ATMOSPHERE_OVERLAY_VERTEX,
+        fragmentShader: SUN_GLOW_FRAGMENT,
+        side: BackSide,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        blending: AdditiveBlending,
+        toneMapped: false,
+      }),
+    );
+    this.sunGlow.name = 'Entity.Atmosphere.SolarAureole';
+    this.sunGlow.frustumCulled = false;
+    this.sunGlow.renderOrder = 3;
+    this.scene.add(this.sunGlow);
+
+    const makeCloudLayer = (layer, shellRadius, order) => {
+      const mesh = new Mesh(
+        new SphereGeometry(shellRadius, 64, 48),
+        new ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 },
+            uCoverage: { value: 0.47 },
+            uDepth: { value: layer === 0 ? 1.2 : 0.9 },
+            uLayer: { value: layer },
+            uSunDirection: { value: this.sunDirection.clone() },
+          },
+          vertexShader: CLOUD_VERTEX,
+          fragmentShader: CLOUD_FRAGMENT,
+          side: BackSide,
+          transparent: true,
+          depthWrite: false,
+          depthTest: true,
+          toneMapped: false,
+        }),
+      );
+      mesh.name = layer === 0 ? 'Entity.Atmosphere.Cloud.Low' : 'Entity.Atmosphere.Cloud.High';
+      mesh.frustumCulled = false;
+      mesh.renderOrder = order;
+      this.scene.add(mesh);
+      return mesh;
+    };
+
+    this.clouds = makeCloudLayer(0.0, radius * 0.972, 4);
+    this.cloudHigh = makeCloudLayer(1.0, radius * 0.978, 5);
+    this.cloudLayers = [this.clouds, this.cloudHigh];
 
     this.galaxy=new Mesh(
       new SphereGeometry(radius*0.985,32,24),
@@ -285,7 +342,7 @@ export class Atmosphere {
 
   update(dt) {
     this.time+=Math.min(dt,0.05);
-    this.clouds.material.uniforms.uTime.value=this.time;
+    for (const layer of this.cloudLayers) layer.material.uniforms.uTime.value=this.time;
     this.galaxy.material.uniforms.uTime.value=this.time;
   }
 
@@ -321,25 +378,32 @@ export class Atmosphere {
 
   setCloudCoverage(amount) {
     const value=Math.max(0,Math.min(1,amount));
-    this.clouds.material.uniforms.uCoverage.value=value;
+    for (const layer of this.cloudLayers) layer.material.uniforms.uCoverage.value=value;
   }
 
   setCloudDepth(amount) {
-    this.clouds.material.uniforms.uDepth.value=Math.max(0.35,Math.min(2.0,amount));
+    const value = Math.max(0.35, Math.min(2.0, amount));
+    this.clouds.material.uniforms.uDepth.value = value;
+    this.cloudHigh.material.uniforms.uDepth.value = Math.max(0.35, Math.min(2.0, value * 0.78));
   }
 
   setSunDirection(direction) {
     this.sunDirection.copy(direction).normalize();
     this.galaxy.material.uniforms.uVisibility.value=1.0-Math.min(1,Math.max(0,(this.sunDirection.y+0.12)/0.30));
-    this.clouds.material.uniforms.uSunDirection.value.copy(this.sunDirection);
+    for (const layer of this.cloudLayers) layer.material.uniforms.uSunDirection.value.copy(this.sunDirection);
+    this.skyGrade.material.uniforms.uSunDirection.value.copy(this.sunDirection);
+    this.sunGlow.material.uniforms.uSunDirection.value.copy(this.sunDirection);
+    this.sunGlow.material.uniforms.uSunVisibility.value = 1.0 - smoothstepCompat(-0.24, 0.08, -this.sunDirection.y);
     this.sky.material.uniforms.sunPosition.value.copy(this.sunDirection).multiplyScalar(1000);
     this.moon.position.copy(this.sunDirection).negate().multiplyScalar(this.radius*0.78);
   }
 
   dispose() {
-    this.scene.remove(this.sky,this.clouds,this.galaxy,this.moon);
+    this.scene.remove(this.sky, this.skyGrade, this.sunGlow, this.clouds, this.cloudHigh, this.galaxy, this.moon);
     this.sky.geometry.dispose(); this.sky.material.dispose();
-    this.clouds.geometry.dispose(); this.clouds.material.dispose();
+    this.skyGrade.geometry.dispose(); this.skyGrade.material.dispose();
+    this.sunGlow.geometry.dispose(); this.sunGlow.material.dispose();
+    for (const layer of this.cloudLayers) { layer.geometry.dispose(); layer.material.dispose(); }
     this.galaxy.geometry.dispose(); this.galaxy.material.dispose();
     this.moon.geometry.dispose(); this.moon.material.dispose();
   }

@@ -7,8 +7,8 @@
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.13);
   --text: #f3f5f8;
-  --muted: #9298a4;
-  --subtle: #626875;
+  --muted: #f0f2f6;
+  --subtle: #d8dde5;
   --accent: #38bdf8;
   --accent-soft: rgba(56, 189, 248, 0.12);
   --panel-width: 320px;
@@ -530,4 +530,13 @@ body.ui-hidden #viewport { cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* Unified high-contrast white typography across the entire site UI. */
+body, body * {
+  color: #f5f7fa !important;
+}
+body input::placeholder,
+body textarea::placeholder {
+  color: rgba(245,247,250,.72) !important;
 }

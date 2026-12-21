@@ -370,6 +370,11 @@ function toggleSheet(force) {
   inspector.querySelector('.inspector-foot').inert = !open;
   sheetHandle.setAttribute('aria-expanded', String(open));
 }
+sheetHandle.addEventListener('keydown', (event) => {
+  if (event.code !== 'Enter' && event.code !== 'Space') return;
+  event.preventDefault();
+  toggleSheet();
+});
 sheetHandle.addEventListener('pointerdown', (event) => {
   sheetHandle.dataset.startY = String(event.clientY);
   sheetHandle.dataset.pointerId = String(event.pointerId);

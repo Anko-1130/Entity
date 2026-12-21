@@ -85,6 +85,7 @@ floor.rotation.x = -Math.PI / 2;
 
 floor.position.y = -0.08;
 engine.add(floor);
+engine.graphics.ssrPass.selects = [floor];
 
 // CSM.setupMaterial installs its own shader hook. Compose our water-normal
 // modification after that hook so cascaded shadows and ripples both survive.

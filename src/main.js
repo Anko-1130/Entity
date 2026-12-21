@@ -89,7 +89,6 @@ const waterShader = {
   fragmentShader: /* glsl */`
     uniform vec3 color;
     uniform sampler2D tDiffuse;
-    uniform vec3 cameraPosition;
     uniform float uRoughness;
     uniform float uReflectionStrength;
     uniform vec3 uSunDirection;

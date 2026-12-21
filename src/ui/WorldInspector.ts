@@ -3,6 +3,7 @@ type TimePreset = "day" | "dusk" | "night";
 interface AtmospherePreset {
   sun: number[];
   clouds: number;
+  depth: number;
 }
 
 interface LightControl {
@@ -14,6 +15,7 @@ interface EngineControl {
     setPreset(name: TimePreset): AtmospherePreset;
     setSunHeight(value: number): void;
     setCloudCoverage(value: number): void;
+    setCloudDepth(value: number): void;
   };
   graphics: {
     csm: { lights: LightControl[] };
@@ -44,6 +46,7 @@ interface EnvironmentLights {
   warmPoint: LightControl;
   coolPoint: LightControl;
   mountainMaterials: Array<{ color: { setHex(value: number): unknown } }>;
+  waterMaterial: { roughness: number; envMapIntensity: number };
 }
 
 interface PresetSettings {
@@ -163,7 +166,7 @@ export class WorldInspector {
     this.presetDescription.textContent = settings.description;
     this.setPresetButtons(name);
     this.setRangeValue("sun-height", skyPreset.sun[1], skyPreset.sun[1].toFixed(2));
-    this.setRangeValue("cloud-amount", skyPreset.clouds, `${Math.round(skyPreset.clouds * 100)}%`);
+    this.setRangeValue("cloud-amount", skyPreset.clouds, `${Math.round(skyPreset.clouds * 100)}%`);\n    this.setRangeValue("cloud-depth", settings.depth, settings.depth.toFixed(2));\n    this.setRangeValue("water-reflection", 0.78, "78%");
     this.setRangeValue("fog-density", settings.fog, settings.fog.toFixed(5));
     this.setRangeValue("gi-intensity", 1, "100%");
     this.setRangeValue("exposure", settings.exposure, settings.exposure.toFixed(2));
@@ -224,10 +227,10 @@ export class WorldInspector {
 
     for (const input of document.querySelectorAll<HTMLInputElement>("[data-setting]")) {
       input.addEventListener("input", () => this.onSettingInput(input), { signal });
-      if (input.dataset.setting === "sunHeight" || input.dataset.setting === "clouds") {
+      if (input.dataset.setting === "sunHeight" || input.dataset.setting === "clouds" || input.dataset.setting === "cloudDepth") {
         input.addEventListener("change", () => {
           this.engine.refreshEnvironment();
-          this.showToast("Atmosphere reflections refreshed");
+          this.showToast("Atmosphere and water reflections refreshed");
         }, { signal });
       }
     }

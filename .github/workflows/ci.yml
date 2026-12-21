@@ -36,3 +36,7 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+      - name: Install Chromium for browser regression tests
+        run: npx playwright install --with-deps chromium
+      - name: Browser runtime and mobile regressions
+        run: npm run test:browser

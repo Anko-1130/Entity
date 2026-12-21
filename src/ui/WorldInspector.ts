@@ -46,7 +46,7 @@ interface EnvironmentLights {
   warmPoint: LightControl;
   coolPoint: LightControl;
   mountainMaterials: Array<{ color: { setHex(value: number): unknown } }>;
-  waterMaterial: { roughness: number; envMapIntensity: number };
+  waterMaterial: { roughness: number; clearcoatRoughness: number; envMapIntensity: number };
 }
 
 interface PresetSettings {
@@ -69,19 +69,19 @@ const PRESETS: Record<TimePreset, PresetSettings> = {
   day: {
     title: "Daylight", description: "澄んだ青空と、柔らかな自然光。",
     sunIntensity: 3.0, ambient: 0.12, hemi: 0.55,
-    exposure: 1.12, fog: 0.00026, fogColor: 0x789bb8, bloom: 0.22,
+    exposure: 1.12, fog: 0.00046, fogColor: 0x789bb8, bloom: 0.22,
     warm: 72, cool: 92, mountains: [0x8095a6, 0x5c7186, 0x344b5d], depth: 0.9,
   },
   dusk: {
     title: "Golden hour", description: "沈みゆく太陽と、薄明の空。",
     sunIntensity: 3.3, ambient: 0.075, hemi: 0.34,
-    exposure: 1.18, fog: 0.00055, fogColor: 0x9a6274, bloom: 0.40,
+    exposure: 1.18, fog: 0.00105, fogColor: 0x9a6274, bloom: 0.40,
     warm: 185, cool: 155, mountains: [0x70627c, 0x4e405f, 0x263449], depth: 1.2,
   },
   night: {
     title: "Blue hour", description: "深い藍色の空と、静かな星の光。",
     sunIntensity: 0.42, ambient: 0.035, hemi: 0.13,
-    exposure: 1.04, fog: 0.00029, fogColor: 0x263b61, bloom: 0.56,
+    exposure: 1.04, fog: 0.00042, fogColor: 0x263b61, bloom: 0.56,
     warm: 118, cool: 145, mountains: [0x29314e, 0x1e2944, 0x121d31], depth: 0.72,
   },
 };
@@ -170,8 +170,9 @@ export class WorldInspector {
     this.setRangeValue("cloud-amount", skyPreset.clouds, `${Math.round(skyPreset.clouds * 100)}%`);
     this.setRangeValue("cloud-depth", settings.depth, settings.depth.toFixed(2));
     this.setRangeValue("water-reflection", 0.78, "78%");
-    this.environmentLights.waterMaterial.roughness = 0.36 - 0.78 * 0.24;
-    this.environmentLights.waterMaterial.envMapIntensity = 0.7 + 0.78 * 1.5;
+    this.environmentLights.waterMaterial.roughness = 0.52 - 0.78 * 0.43;
+    this.environmentLights.waterMaterial.clearcoatRoughness = 0.42 - 0.78 * 0.37;
+    this.environmentLights.waterMaterial.envMapIntensity = 0.65 + 0.78 * 2.6;
     this.setRangeValue("fog-density", settings.fog, settings.fog.toFixed(5));
     this.setRangeValue("gi-intensity", 1, "100%");
     this.setRangeValue("exposure", settings.exposure, settings.exposure.toFixed(2));
@@ -209,8 +210,9 @@ export class WorldInspector {
         this.engine.atmosphere.setCloudDepth(value);
         break;
       case "water":
-        this.environmentLights.waterMaterial.roughness = 0.36 - value * 0.24;
-        this.environmentLights.waterMaterial.envMapIntensity = 0.7 + value * 1.5;
+        this.environmentLights.waterMaterial.roughness = 0.52 - value * 0.43;
+        this.environmentLights.waterMaterial.clearcoatRoughness = 0.42 - value * 0.37;
+        this.environmentLights.waterMaterial.envMapIntensity = 0.65 + value * 2.6;
         break;
       case "fog":
         this.engine.graphics.fogPass.density = value;

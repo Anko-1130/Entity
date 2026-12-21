@@ -187,7 +187,7 @@ const shader = {
   `,
 };
 
-/** Depth-aware short ray-march for height fog and aerial perspective. */
+/** Depth-aware aerial perspective plus an 8-step spherical volumetric cloud ray march. */
 export class VolumetricFogPass {
   constructor(gtaoPass, camera) {
     this.camera = camera;

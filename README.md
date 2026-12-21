@@ -27,6 +27,7 @@ The engine has one linear-HDR pipeline:
 4. Short depth-aware height-fog integration for aerial perspective.
 5. Multi-resolution Unreal-style Bloom.
 6. One final `OutputPass` for ACES tone mapping and sRGB conversion.
+7. Atmosphere-only GGX-prefiltered PMREM, captured once for stable metal / clearcoat reflections; call `engine.refreshEnvironment()` after major sun or sky changes.
 
 The pipeline is intentionally centralized. Do not add independent tone mapping or sRGB conversions to intermediate passes.
 

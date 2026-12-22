@@ -130,8 +130,13 @@ try {
   assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), false);
   await page.locator("#show-hierarchy").click();
   assert.equal(await page.locator("#scene-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
-  await page.screenshot({ path: `${screenshotDir}/mobile-editor.png`, animations: "disabled" });
+  await page.screenshot({ path: `${screenshotDir}/mobile-hierarchy-drawer.png`, animations: "disabled" });
   await page.locator("#show-hierarchy").click();
+  await page.locator("#show-inspector").click();
+  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
+  await page.screenshot({ path: `${screenshotDir}/mobile-inspector-drawer.png`, animations: "disabled" });
+  await page.locator("#inspector-close-mobile").click();
+  await page.screenshot({ path: `${screenshotDir}/mobile-editor.png`, animations: "disabled" });
 
   assert.deepEqual(pageErrors, [], "browser must not throw uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser must not emit console errors");

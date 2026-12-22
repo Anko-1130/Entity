@@ -53,10 +53,10 @@ test("clouds start sparse and the sky fills below the horizon", async () => {
 
 test("night sky distributes stars across the sphere and renders a traversing galactic band", async () => {
   const source = await read("../src/graphics/Atmosphere.js");
-  assert.match(source, /vec3 galacticNormal = normalize\(vec3\(0\.0, 0\.96, -0\.29\)\)/);
+  assert.match(source, /vec3 galacticNormal = normalize\(vec3\(0\.55, -0\.60, 0\.58\)\)/);
   assert.match(source, /float galacticBand = exp/);
   assert.match(source, /vec3 cell = d \* 350\.0/);
-  assert.match(source, /float star = step\(0\.960, seed\)/);
+  assert.match(source, /float star = step\(0\.944, seed\)/);
   assert.match(source, /uGalaxyIntensity/);
 });
 

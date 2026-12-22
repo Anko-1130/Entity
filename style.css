@@ -409,6 +409,39 @@ body.panels-hidden .viewport-workspace { grid-column: 1; }
   letter-spacing: .2em;
   text-shadow: 0 1px 8px rgba(0, 0, 0, .35);
 }
+.scene-mode-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.scene-grid-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid rgba(209, 230, 250, .16);
+  border-radius: 999px;
+  color: rgba(225, 239, 251, .74);
+  background: rgba(10, 17, 30, .28);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  font: 8px/1 ui-monospace, "SFMono-Regular", monospace;
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.scene-grid-toggle:hover {
+  border-color: rgba(173, 230, 250, .42);
+  background: rgba(31, 61, 85, .50);
+}
+.scene-grid-toggle.is-active {
+  border-color: rgba(106, 204, 234, .30);
+  color: #e0f8ff;
+  background: rgba(49, 132, 163, .20);
+}
 .scene-settings-toggle {
   display: grid;
   place-items: center;

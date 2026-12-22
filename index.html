@@ -22,8 +22,8 @@
         <div class="appbar-right">
           <button class="scene-mode-enter" id="scene-mode-enter" type="button" aria-pressed="false"><span class="scene-mode-enter-dot"></span>SCENE</button>
           <span class="runtime-indicator"><i></i> EDITOR</span>
-          <button class="app-icon-button mobile-panel-toggle" id="show-hierarchy" type="button" aria-label="シーン階層">≡</button>
-          <button class="app-icon-button mobile-panel-toggle" id="show-inspector" type="button" aria-label="インスペクター">☷</button>
+          <button class="app-icon-button mobile-panel-toggle" id="show-hierarchy" type="button" aria-label="シーン階層">階層</button>
+          <button class="app-icon-button mobile-panel-toggle" id="show-inspector" type="button" aria-label="インスペクター">設定</button>
         </div>
       </header>
 
@@ -59,7 +59,7 @@
         <aside class="scene-panel dock-panel" id="scene-panel" aria-label="シーン階層">
           <div class="panel-heading">
             <div><span class="panel-kicker">WORLD</span><h2>シーン階層</h2></div>
-            <button class="panel-icon-button" id="scene-create" type="button" title="立方体を追加">＋</button>
+            <button class="panel-icon-button" id="scene-create" type="button" title="立方体を追加">追加</button>
           </div>
           <div class="scene-toolbar">
             <span>シーン</span>
@@ -105,7 +105,7 @@
           <div class="panel-heading inspector-heading">
             <div><span class="panel-kicker">PROPERTIES</span><h2>インスペクター</h2></div>
             <button class="scene-editor-return" id="scene-editor-return" type="button">エディターへ戻る</button>
-            <button class="panel-icon-button" id="inspector-close-mobile" type="button" aria-label="閉じる">×</button>
+            <button class="panel-icon-button" id="inspector-close-mobile" type="button" aria-label="閉じる">閉じる</button>
           </div>
           <div class="inspector-tabs" role="tablist" aria-label="プロパティの種類">
             <button class="inspector-tab" data-inspector-tab="object" type="button" role="tab" aria-selected="false">オブジェクト</button>
@@ -115,7 +115,7 @@
           <div class="inspector-scroll" id="inspector-scroll">
             <section class="inspector-view" id="object-view" hidden>
               <div class="selection-empty" id="selection-empty">
-                <span class="empty-object-icon">◇</span>
+                <span class="empty-object-icon" aria-hidden="true"></span>
                 <strong>オブジェクト未選択</strong>
                 <span>シーン階層またはビューポートから選択してください。</span>
               </div>

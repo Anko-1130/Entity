@@ -7,6 +7,7 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   SphereGeometry,
+  Vector3,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
@@ -149,7 +150,7 @@ engine.setFrameHook((dt, elapsed) => {
   controls.update();
   if (keyState.size > 0) {
     const speed = keyState.has('ShiftLeft') || keyState.has('ShiftRight') ? 42 : 14;
-    const forward = engine.camera.getWorldDirection(new (engine.camera.position.constructor)(0, 0, 0));
+    const forward = engine.camera.getWorldDirection(new Vector3());
     const right = forward.clone().cross(engine.camera.up).normalize();
     const movement = forward.multiplyScalar(
       Number(keyState.has('KeyW')) - Number(keyState.has('KeyS')),

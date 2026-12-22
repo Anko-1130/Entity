@@ -36,9 +36,12 @@ export class GraphicsPipeline {
 
     this.scene = scene;
     this.camera = camera;
+    this.canvas = canvas;
+    const viewportWidth = Math.max(1, canvas.clientWidth || window.innerWidth);
+    const viewportHeight = Math.max(1, canvas.clientHeight || window.innerHeight);
     this.renderer = new WebGLRenderer({ canvas, context, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.25 : 1.65));
-    this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.15 : 1.65));
+    this.renderer.setSize(viewportWidth, viewportHeight, false);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.renderer.outputColorSpace = SRGBColorSpace;
@@ -64,7 +67,7 @@ export class GraphicsPipeline {
     this.csm.fade = true;
     this._trackedMaterials = new WeakSet();
 
-    const size = new Vector2(window.innerWidth, window.innerHeight);
+    const size = new Vector2(viewportWidth, viewportHeight);
     const hdrTarget = new WebGLRenderTarget(size.x, size.y, {
       type: HalfFloatType,
       minFilter: LinearFilter,
@@ -100,6 +103,10 @@ export class GraphicsPipeline {
 
     this._resize = this.resize.bind(this);
     window.addEventListener('resize', this._resize, { passive: true });
+    this._resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => this.resize())
+      : null;
+    this._resizeObserver?.observe(canvas.parentElement ?? canvas);
     this._setupExistingMaterials();
   }
 
@@ -131,11 +138,11 @@ export class GraphicsPipeline {
   }
 
   resize() {
-    const width = Math.max(1, window.innerWidth);
-    const height = Math.max(1, window.innerHeight);
+    const width = Math.max(1, this.canvas.clientWidth || window.innerWidth);
+    const height = Math.max(1, this.canvas.clientHeight || window.innerHeight);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.25 : 1.65));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.15 : 1.65));
     this.renderer.setSize(width, height, false);
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(width, height);
@@ -153,6 +160,7 @@ export class GraphicsPipeline {
 
   dispose() {
     window.removeEventListener('resize', this._resize);
+    this._resizeObserver?.disconnect();
     this.csm.remove();
     this.csm.dispose();
     this.gtaoPass.dispose();

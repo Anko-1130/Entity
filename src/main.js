@@ -40,7 +40,7 @@ try {
 
 // The viewport is an editor, never a pre-built demo scene.
 const controls = new OrbitControls(engine.camera, canvas);
-controls.target.set(0, 1.5, 0);
+controls.target.set(0, 0, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.enablePan = true;

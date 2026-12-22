@@ -34,7 +34,7 @@ export class Engine {
     this.environmentLighting = new EnvironmentLighting(
       this.graphics.renderer, this.scene, this.atmosphere,
     );
-    const compactViewport = window.innerWidth <= 900 || viewportWidth <= 720;
+    const compactViewport = this.graphics.isCompactViewport;
     this.gi = enableGI
       ? new DynamicIrradianceGrid(this.graphics.renderer, this.scene, compactViewport ? {
         center: [0, 3, 0],

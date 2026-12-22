@@ -1,8 +1,17 @@
 import '../style.css';
-import { GridHelper, Group, Vector3 } from 'three';
+import {
+  BoxGeometry,
+  GridHelper,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  SphereGeometry,
+} from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { Engine } from './Engine.js';
-import { WorldInspector } from './ui/WorldInspector.ts';
+import { EditorUI } from './ui/EditorUI.ts';
 
 const canvas = document.querySelector('#viewport');
 let engine;
@@ -15,30 +24,18 @@ try {
   panel.setAttribute('role', 'alert');
   const card = document.createElement('div');
   card.className = 'fatal-error-card';
-  const kicker = document.createElement('p');
-  kicker.className = 'fatal-error-kicker';
-  kicker.textContent = 'ENTITY · STARTUP DIAGNOSTICS';
   const title = document.createElement('h1');
-  title.textContent = 'ワールドを起動できませんでした';
-  const copy = document.createElement('p');
-  copy.className = 'fatal-error-copy';
-  copy.textContent = '初期化中に問題が発生しました。診断情報を確認し、修正後に再読み込みしてください。';
+  title.textContent = 'ENTITYを起動できませんでした';
   const detail = document.createElement('pre');
   detail.className = 'fatal-error-detail';
   detail.textContent = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  const retry = document.createElement('button');
-  retry.className = 'fatal-error-retry';
-  retry.type = 'button';
-  retry.textContent = '再読み込み';
-  retry.addEventListener('click', () => window.location.reload());
-  card.append(kicker, title, copy, detail, retry);
+  card.append(title, detail);
   panel.append(card);
-  document.body.appendChild(panel);
+  document.body.append(panel);
   throw error;
 }
 
-// The viewport is an editor workspace, not a pre-built showcase scene.
-// Users start with atmosphere, an optional construction grid and an empty world.
+// The viewport is an editor, never a pre-built demo scene.
 const controls = new OrbitControls(engine.camera, canvas);
 controls.target.set(0, 1.5, 0);
 controls.enableDamping = true;
@@ -46,48 +43,101 @@ controls.dampingFactor = 0.065;
 controls.enablePan = true;
 controls.screenSpacePanning = true;
 controls.rotateSpeed = 0.48;
-controls.panSpeed = 0.75;
+controls.panSpeed = 0.78;
 controls.zoomSpeed = 0.82;
 controls.minDistance = 1.5;
 controls.maxDistance = 900;
 controls.maxPolarAngle = Math.PI * 0.495;
 
-// A two-scale, transparent editor grid. It is a viewport aid only: no ground
-// mesh, water plane, mountain silhouettes or sample geometry are put in World.
-const gridGroup = new Group();
-gridGroup.name = 'Entity.Editor.ConstructionGrid';
+const grid = new Group();
+grid.name = 'Entity.Editor.Grid';
 
-const minorGrid = new GridHelper(600, 600, 0x5caacb, 0x536579);
-minorGrid.name = 'Entity.Editor.MinorGrid';
-minorGrid.position.y = -0.015;
+const minorGrid = new GridHelper(600, 600, 0x69bdd6, 0x40566d);
+minorGrid.name = 'Minor Grid · 1m';
+minorGrid.position.y = -0.012;
 minorGrid.material.transparent = true;
-minorGrid.material.opacity = 0.18;
+minorGrid.material.opacity = 0.13;
 minorGrid.material.depthWrite = false;
 minorGrid.material.toneMapped = false;
 
-const majorGrid = new GridHelper(600, 60, 0x58c7ed, 0x43596f);
-majorGrid.name = 'Entity.Editor.MajorGrid';
-majorGrid.position.y = -0.008;
+const majorGrid = new GridHelper(600, 60, 0x83d7ed, 0x56718b);
+majorGrid.name = 'Major Grid · 10m';
+majorGrid.position.y = -0.006;
 majorGrid.material.transparent = true;
-majorGrid.material.opacity = 0.36;
+majorGrid.material.opacity = 0.31;
 majorGrid.material.depthWrite = false;
 majorGrid.material.toneMapped = false;
 
-gridGroup.add(minorGrid, majorGrid);
-// Editor helpers render in a dedicated camera layer. Probe captures and game
-// cameras that only use layer 0 never bake the construction grid into the world.
-gridGroup.traverse((helper) => helper.layers.set(31));
+grid.add(minorGrid, majorGrid);
+grid.traverse((helper) => helper.layers.set(31));
 engine.camera.layers.enable(31);
-engine.add(gridGroup);
+engine.add(grid);
 
-const worldInspector = new WorldInspector(engine, controls, { grid: gridGroup });
+const transform = new TransformControls(engine.camera, canvas);
+transform.setMode('translate');
+transform.setSize(window.innerWidth <= 900 ? 0.72 : 0.9);
+const transformHelper = transform.getHelper();
+transformHelper.name = 'Entity.Editor.TransformGizmo';
+transformHelper.traverse((node) => node.layers.set(31));
+engine.scene.add(transformHelper);
+transform.addEventListener('dragging-changed', (event) => {
+  controls.enabled = !event.value;
+});
 
-// OrbitControls owns pointer / touch camera gestures. Keyboard navigation is
-// deliberately separate from UI events so sliders and text inputs never move
-// the editor camera.
+const objects = [];
+const objectSerial = { box: 0, sphere: 0, plane: 0 };
+
+function createPrimitive(kind) {
+  let geometry;
+  let name;
+  let y = 0.5;
+
+  if (kind === 'box') {
+    geometry = new BoxGeometry(1, 1, 1);
+    name = 'Cube';
+    objectSerial.box += 1;
+    name = `${name} ${String(objectSerial.box).padStart(2, '0')}`;
+  } else if (kind === 'sphere') {
+    geometry = new SphereGeometry(0.5, 48, 32);
+    name = 'Sphere';
+    objectSerial.sphere += 1;
+    name = `${name} ${String(objectSerial.sphere).padStart(2, '0')}`;
+  } else {
+    geometry = new PlaneGeometry(4, 4, 1, 1);
+    geometry.rotateX(-Math.PI / 2);
+    name = 'Plane';
+    objectSerial.plane += 1;
+    name = `${name} ${String(objectSerial.plane).padStart(2, '0')}`;
+    y = 0;
+  }
+
+  const mesh = new Mesh(geometry, new MeshStandardMaterial({
+    color: 0x7896ae,
+    roughness: 0.55,
+    metalness: 0.04,
+  }));
+  mesh.name = name;
+  mesh.position.set(0, y, 0);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  engine.add(mesh);
+  return mesh;
+}
+
+const ui = new EditorUI(engine, controls, {
+  grid,
+  objects,
+  transform,
+  create: createPrimitive,
+});
+
+// OrbitControls and TransformControls own camera and gizmo gestures; editor
+// selection only reacts to a short, unclaimed click on the canvas.
 const keyState = new Set();
 window.addEventListener('keydown', (event) => {
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+  if (event.target instanceof HTMLInputElement
+    || event.target instanceof HTMLTextAreaElement
+    || event.target instanceof HTMLSelectElement) return;
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight'].includes(event.code)) {
     keyState.add(event.code);
   }
@@ -97,26 +147,31 @@ window.addEventListener('blur', () => keyState.clear());
 
 engine.setFrameHook((dt, elapsed) => {
   controls.update();
-  const movement = new Vector3();
-  if (keyState.has('KeyW')) movement.z -= 1;
-  if (keyState.has('KeyS')) movement.z += 1;
-  if (keyState.has('KeyA')) movement.x -= 1;
-  if (keyState.has('KeyD')) movement.x += 1;
-  if (keyState.has('KeyE')) movement.y += 1;
-  if (keyState.has('KeyQ')) movement.y -= 1;
-
-  if (movement.lengthSq() > 0) {
-    const speed = keyState.has('ShiftLeft') || keyState.has('ShiftRight') ? 48 : 16;
-    movement.normalize().multiplyScalar(dt * speed);
-    engine.camera.position.add(movement);
-    controls.target.add(movement);
+  if (keyState.size > 0) {
+    const speed = keyState.has('ShiftLeft') || keyState.has('ShiftRight') ? 42 : 14;
+    const forward = engine.camera.getWorldDirection(new (engine.camera.position.constructor)(0, 0, 0));
+    const right = forward.clone().cross(engine.camera.up).normalize();
+    const movement = forward.multiplyScalar(
+      Number(keyState.has('KeyW')) - Number(keyState.has('KeyS')),
+    );
+    movement.add(right.multiplyScalar(
+      Number(keyState.has('KeyD')) - Number(keyState.has('KeyA')),
+    ));
+    movement.y += Number(keyState.has('KeyE')) - Number(keyState.has('KeyQ'));
+    if (movement.lengthSq() > 0) {
+      movement.normalize().multiplyScalar(dt * speed);
+      engine.camera.position.add(movement);
+      controls.target.add(movement);
+    }
   }
-  worldInspector.update(elapsed);
+  ui.update(elapsed);
 });
 
 window.addEventListener('beforeunload', () => {
-  worldInspector.dispose();
+  ui.dispose();
+  transform.dispose();
   controls.dispose();
+  engine.scene.remove(transformHelper);
   engine.dispose();
 }, { once: true });
 
@@ -125,5 +180,5 @@ engine.start();
 if (import.meta.env.DEV) {
   window.entityEngine = engine;
   window.entityControls = controls;
-  window.entityEditor = { grid: gridGroup };
+  window.entityEditor = { grid, objects, transform, ui };
 }

@@ -131,6 +131,11 @@ try {
   // SCENE mode must replace the editor chrome with a full-viewport world.
   await page.locator("#scene-mode-enter").click();
   assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), true);
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("#viewport");
+    return canvas && canvas.width >= window.innerWidth - 4 && canvas.height >= window.innerHeight - 4;
+  }, null, { timeout: 5_000 });
+  await page.waitForTimeout(120);
   assert.equal(await page.locator(".appbar").isVisible(), false);
   assert.equal(await page.locator(".toolbar").isVisible(), false);
   assert.equal(await page.locator("#scene-panel").isVisible(), false);
@@ -142,6 +147,8 @@ try {
   await page.screenshot({ path: `${screenshotDir}/desktop-scene-mode.png`, animations: "disabled" });
   await page.locator("#scene-settings-toggle").click();
   assert.equal(await page.locator("#scene-settings-toggle").getAttribute("aria-expanded"), "true");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#inspector-panel")).visibility === "visible",
+    null, { timeout: 2_000 });
   assert.equal(await page.locator("#inspector-panel").isVisible(), true);
   const sceneSettingsBounds = await page.locator("#inspector-panel").boundingBox();
   assert.ok(sceneSettingsBounds && sceneSettingsBounds.width <= 400 && sceneSettingsBounds.x > 600,
@@ -174,11 +181,18 @@ try {
 
   await page.locator("#scene-mode-enter").click();
   assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), true);
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("#viewport");
+    return canvas && canvas.width >= window.innerWidth - 4 && canvas.height >= window.innerHeight - 4;
+  }, null, { timeout: 5_000 });
+  await page.waitForTimeout(120);
   const mobileSceneViewport = await page.locator("#viewport").boundingBox();
   assert.ok(mobileSceneViewport && mobileSceneViewport.width >= 380 && mobileSceneViewport.height >= 820,
     `mobile SCENE canvas must fill the screen: ${JSON.stringify(mobileSceneViewport)}`);
   await page.screenshot({ path: `${screenshotDir}/mobile-scene-mode.png`, animations: "disabled" });
   await page.locator("#scene-settings-toggle").click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#inspector-panel")).visibility === "visible",
+    null, { timeout: 2_000 });
   assert.equal(await page.locator("#inspector-panel").isVisible(), true);
   const mobileSettingsBounds = await page.locator("#inspector-panel").boundingBox();
   assert.ok(mobileSettingsBounds && mobileSettingsBounds.width <= 370 && mobileSettingsBounds.x >= 10,

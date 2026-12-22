@@ -350,7 +350,10 @@ export class EditorUI {
     document.body.classList.toggle("scene-mode", active);
     this.setSceneSettingsOpen(false);
     element<HTMLButtonElement>("scene-mode-enter").setAttribute("aria-pressed", String(active));
-    requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    requestAnimationFrame(() => {
+      window.dispatchEvent(new Event("resize"));
+      requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    });
   }
 
   private setSceneSettingsOpen(open: boolean): void {

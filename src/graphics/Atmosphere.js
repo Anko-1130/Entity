@@ -105,7 +105,7 @@ const STAR_FRAGMENT = /* glsl */`
     float starRadius = mix(0.075, 0.17, hash31(cellId + 11.3));
     float starDistance = length(local - jitter * 0.46);
     float starShape = 1.0 - smoothstep(starRadius * 0.58, starRadius, starDistance);
-    float star = step(0.972, seed) * starShape;
+    float star = step(0.968, seed) * starShape;
 
     float brightSeed = hash31(cellId + 91.7);
     float brightStar = step(0.99945, brightSeed) * starShape;
@@ -471,7 +471,7 @@ export class Atmosphere {
     this.moon.name='Entity.Atmosphere.Moon';
     this.scene.add(this.moon);
     this.setSunDirection(this.sunDirection);
-    this.setCloudCoverage(0.08);
+    this.setCloudCoverage(0.025);
   }
 
   update(dt) {
@@ -482,9 +482,9 @@ export class Atmosphere {
 
   setPreset(name) {
     const presets={
-      day:{sun:[0.36,0.78,-0.51],turbidity:2.2,rayleigh:2.1,mie:0.0044,clouds:0.08,depth:0.92,moonEmissive:0.08,moonVisible:false},
-      dusk:{sun:[0.66,0.075,-0.74],turbidity:3.0,rayleigh:2.55,mie:0.0068,clouds:0.08,depth:1.05,moonEmissive:0.18,moonVisible:false},
-      night:{sun:[0.45,-0.28,-0.85],turbidity:2.0,rayleigh:1.35,mie:0.0014,clouds:0.04,depth:0.82,moonEmissive:0.68,moonVisible:true},
+      day:{sun:[0.36,0.78,-0.51],turbidity:2.2,rayleigh:2.1,mie:0.0044,clouds:0.04,depth:0.92,moonEmissive:0.08,moonVisible:false},
+      dusk:{sun:[0.66,0.075,-0.74],turbidity:3.0,rayleigh:2.55,mie:0.0068,clouds:0.025,depth:1.05,moonEmissive:0.18,moonVisible:false},
+      night:{sun:[0.45,-0.28,-0.85],turbidity:2.0,rayleigh:1.35,mie:0.0014,clouds:0.015,depth:0.82,moonEmissive:0.68,moonVisible:true},
     };
     const preset=presets[name];
     if(!preset) throw new RangeError(`Unknown atmosphere preset: ${name}`);

@@ -16,6 +16,8 @@ interface EngineControl {
     setSunHeight(value: number): void;
     setCloudCoverage(value: number): void;
     setCloudDepth(value: number): void;
+    setStarIntensity(value: number): void;
+    setGalaxyIntensity(value: number): void;
   };
   graphics: {
     csm: { lights: LightControl[] };
@@ -42,11 +44,8 @@ interface CameraControls {
   update(): void;
 }
 
-interface EnvironmentLights {
-  warmPoint: LightControl;
-  coolPoint: LightControl;
-  mountainMaterials: Array<{ color: { setHex(value: number): unknown } }>;
-  waterMaterial: { roughness: number; clearcoatRoughness: number; envMapIntensity: number };
+interface EditorView {
+  grid: { visible: boolean };
 }
 
 interface PresetSettings {
@@ -59,30 +58,29 @@ interface PresetSettings {
   fog: number;
   fogColor: number;
   bloom: number;
-  warm: number;
-  cool: number;
-  mountains: number[];
   depth: number;
+  stars: number;
+  galaxy: number;
 }
 
 const PRESETS: Record<TimePreset, PresetSettings> = {
   day: {
-    title: "Daylight", description: "澄んだ青空と、柔らかな自然光。",
-    sunIntensity: 3.0, ambient: 0.12, hemi: 0.55,
-    exposure: 1.12, fog: 0.00046, fogColor: 0x789bb8, bloom: 0.22,
-    warm: 72, cool: 92, mountains: [0x8095a6, 0x5c7186, 0x344b5d], depth: 0.9,
+    title: "Daylight", description: "散乱光が広がる、澄んだ昼の大気。",
+    sunIntensity: 2.2, ambient: 0.12, hemi: 0.48,
+    exposure: 0.98, fog: 0.00010, fogColor: 0x7898b7, bloom: 0.08,
+    depth: 0.92, stars: 1, galaxy: 1,
   },
   dusk: {
-    title: "Ember Twilight", description: "黄金の太陽光、燃える地平線、深い青紫の高空。",
-    sunIntensity: 3.55, ambient: 0.07, hemi: 0.32,
-    exposure: 1.22, fog: 0.00118, fogColor: 0xb86a62, bloom: 0.58,
-    warm: 238, cool: 105, mountains: [0x96677e, 0x5d465f, 0x283149], depth: 1.38,
+    title: "Ember Twilight", description: "暖かな地平線から藍色へ移ろう、立体的な薄明。",
+    sunIntensity: 2.35, ambient: 0.075, hemi: 0.30,
+    exposure: 0.98, fog: 0.00016, fogColor: 0x8e6676, bloom: 0.12,
+    depth: 1.12, stars: 1, galaxy: 1,
   },
   night: {
-    title: "Blue hour", description: "深い藍色の空と、静かな星の光。",
-    sunIntensity: 0.42, ambient: 0.035, hemi: 0.13,
-    exposure: 1.04, fog: 0.00042, fogColor: 0x263b61, bloom: 0.56,
-    warm: 118, cool: 145, mountains: [0x29314e, 0x1e2944, 0x121d31], depth: 0.72,
+    title: "Deep Cosmos", description: "全天に散らばる星々と、空を横断する銀河。",
+    sunIntensity: 0.12, ambient: 0.035, hemi: 0.12,
+    exposure: 0.92, fog: 0.00008, fogColor: 0x202d50, bloom: 0.10,
+    depth: 0.82, stars: 1.15, galaxy: 1.25,
   },
 };
 
@@ -110,7 +108,7 @@ export class WorldInspector {
   constructor(
     private readonly engine: EngineControl,
     private readonly controls: CameraControls,
-    private readonly environmentLights: EnvironmentLights,
+    private readonly editorView: EditorView,
   ) {
     this.bindEvents();
     this.applyPreset("dusk", false);
@@ -156,11 +154,8 @@ export class WorldInspector {
     this.engine.graphics.fogPass.pass.uniforms.uFogColor.value.setHex(settings.fogColor);
     this.engine.graphics.bloomPass.strength = settings.bloom;
 
-    this.environmentLights.warmPoint.intensity = settings.warm;
-    this.environmentLights.coolPoint.intensity = settings.cool;
-    this.environmentLights.mountainMaterials.forEach((material, index) => {
-      material.color.setHex(settings.mountains[index]);
-    });
+    this.engine.atmosphere.setStarIntensity(settings.stars);
+    this.engine.atmosphere.setGalaxyIntensity(settings.galaxy);
     if (this.engine.gi) this.engine.gi.grid.intensity = 1;
 
     this.presetName.textContent = settings.title;
@@ -169,11 +164,8 @@ export class WorldInspector {
     this.setRangeValue("sun-height", skyPreset.sun[1], skyPreset.sun[1].toFixed(2));
     this.setRangeValue("cloud-amount", skyPreset.clouds, `${Math.round(skyPreset.clouds * 100)}%`);
     this.setRangeValue("cloud-depth", settings.depth, settings.depth.toFixed(2));
-    this.setRangeValue("water-reflection", 2.65, "2.65×");
-    this.setRangeValue("water-roughness", 0.17, "0.17");
-    this.environmentLights.waterMaterial.envMapIntensity = 2.65;
-    this.environmentLights.waterMaterial.roughness = 0.17;
-    this.environmentLights.waterMaterial.clearcoatRoughness = 0.025 + 0.17 * 0.55;
+    this.setRangeValue("star-intensity", settings.stars, `${Math.round(settings.stars * 100)}%`);
+    this.setRangeValue("galaxy-intensity", settings.galaxy, `${Math.round(settings.galaxy * 100)}%`);
     this.setRangeValue("fog-density", settings.fog, settings.fog.toFixed(5));
     this.setRangeValue("gi-intensity", 1, "100%");
     this.setRangeValue("exposure", settings.exposure, settings.exposure.toFixed(2));
@@ -189,8 +181,8 @@ export class WorldInspector {
       sunHeight: value.toFixed(2),
       clouds: `${Math.round(value * 100)}%`,
       cloudDepth: value.toFixed(2),
-      waterReflection: `${value.toFixed(2)}×`,
-      waterRoughness: value.toFixed(2),
+      stars: `${Math.round(value * 100)}%`,
+      galaxy: `${Math.round(value * 100)}%`,
       fog: value.toFixed(5),
       gi: `${Math.round(value * 100)}%`,
       exposure: value.toFixed(2),
@@ -211,12 +203,11 @@ export class WorldInspector {
       case "cloudDepth":
         this.engine.atmosphere.setCloudDepth(value);
         break;
-      case "waterReflection":
-        this.environmentLights.waterMaterial.envMapIntensity = value;
+      case "stars":
+        this.engine.atmosphere.setStarIntensity(value);
         break;
-      case "waterRoughness":
-        this.environmentLights.waterMaterial.roughness = value;
-        this.environmentLights.waterMaterial.clearcoatRoughness = 0.025 + value * 0.55;
+      case "galaxy":
+        this.engine.atmosphere.setGalaxyIntensity(value);
         break;
       case "fog":
         this.engine.graphics.fogPass.density = value;
@@ -249,10 +240,10 @@ export class WorldInspector {
 
     for (const input of document.querySelectorAll<HTMLInputElement>("[data-setting]")) {
       input.addEventListener("input", () => this.onSettingInput(input), { signal });
-      if (input.dataset.setting === "sunHeight" || input.dataset.setting === "clouds" || input.dataset.setting === "cloudDepth") {
+      if (["sunHeight", "clouds", "cloudDepth", "stars", "galaxy"].includes(input.dataset.setting ?? "")) {
         input.addEventListener("change", () => {
           this.engine.refreshEnvironment();
-          this.showToast("Atmosphere and water reflections refreshed");
+          this.showToast("Environment lighting refreshed");
         }, { signal });
       }
     }
@@ -266,10 +257,20 @@ export class WorldInspector {
     });
 
     requireElement<HTMLButtonElement>("camera-reset").addEventListener("click", () => {
-      this.engine.camera.position.set(18, 13, 28);
-      this.controls.target.set(0, 3, 0);
+      this.engine.camera.position.set(0, 8, 24);
+      this.controls.target.set(0, 1.5, 0);
       this.controls.update();
       this.showToast("Camera view reset");
+    }, { signal });
+
+    const gridToggle = requireElement<HTMLButtonElement>("grid-toggle");
+    gridToggle.addEventListener("click", () => {
+      const visible = !this.editorView.grid.visible;
+      this.editorView.grid.visible = visible;
+      gridToggle.classList.toggle("is-active", visible);
+      gridToggle.setAttribute("aria-pressed", String(visible));
+      gridToggle.title = visible ? "グリッド線を非表示" : "グリッド線を表示";
+      this.showToast(visible ? "Construction grid enabled" : "Construction grid hidden");
     }, { signal });
 
     this.uiToggle.addEventListener("click", () => {
@@ -288,6 +289,15 @@ export class WorldInspector {
     }, { capture: true, signal });
 
     window.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const editing = target instanceof HTMLInputElement
+        || target instanceof HTMLTextAreaElement
+        || target instanceof HTMLSelectElement;
+      if (event.code === "KeyG" && !editing && !event.repeat) {
+        event.preventDefault();
+        gridToggle.click();
+        return;
+      }
       if (event.code === "Escape" && document.body.classList.contains("ui-hidden")) {
         document.body.classList.remove("ui-hidden");
         this.uiToggle.setAttribute("aria-pressed", "false");

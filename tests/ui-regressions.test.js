@@ -11,6 +11,9 @@ test("the page is an editor workspace, not an atmosphere showcase", async () => 
   assert.match(html, /id="viewport-host"/);
   assert.match(html, /id="inspector-panel"/);
   assert.match(html, /id="asset-dock"/);
+  assert.match(html, /id="scene-mode-enter"/);
+  assert.match(html, /id="scene-settings-toggle"/);
+  assert.match(html, /id="scene-editor-return"/);
   assert.doesNotMatch(html, /CURRENT ATMOSPHERE|Ember Twilight|Golden hour/);
 });
 
@@ -40,23 +43,33 @@ test("the editor exposes real creation and transform tools", async () => {
   assert.match(source, /new TransformControls\(engine\.camera, canvas\)/);
 });
 
-test("clouds start sparse and the sky fills below the horizon", async () => {
+test("time-of-day cloud ratios and continuous sky remain intentional", async () => {
   const atmosphere = await read("../src/graphics/Atmosphere.js");
   const volume = await read("../src/graphics/VolumetricFogPass.js");
-  assert.match(atmosphere, /clouds:0\.025/);
-  assert.match(atmosphere, /clouds:0\.015/);
+  assert.match(atmosphere, /day:\{[^}]*clouds:0\.18/);
+  assert.match(atmosphere, /dusk:\{[^}]*clouds:0\.12/);
+  assert.match(atmosphere, /night:\{[^}]*clouds:0\.02/);
   assert.match(volume, /uCloudDensity: \{ value: 0\.00055 \}/);
   assert.match(volume, /float threshold = 0\.78 - uCloudCoverage \* 0\.18/);
   assert.match(atmosphere, /Below the astronomical horizon there is no ground mesh/);
   assert.match(atmosphere, /clamp\(alpha, 0\.0, 0\.97\)/);
 });
 
-test("night sky distributes stars across the sphere and renders a traversing galactic band", async () => {
+test("night sky renders a dense magnitude-tier starfield and saturated blue-silver galaxy", async () => {
   const source = await read("../src/graphics/Atmosphere.js");
   assert.match(source, /vec3 galacticNormal = normalize\(vec3\(0\.55, -0\.60, 0\.58\)\)/);
   assert.match(source, /float galacticBand = exp/);
-  assert.match(source, /vec3 cell = d \* 350\.0/);
-  assert.match(source, /float star = step\(0\.944, seed\)/);
+  assert.match(source, /vec3 cell = d \* 292\.0/);
+  assert.match(source, /approximately 60k faint stars/);
+  assert.match(source, /float backgroundStars = step\(0\.94, seed\)/);
+  assert.match(source, /float mag4 = step\(0\.994, magnitudeSeed\)/);
+  assert.match(source, /float mag3 = step\(0\.9983, magnitudeSeed\)/);
+  assert.match(source, /float mag2 = step\(0\.99972, magnitudeSeed\)/);
+  assert.match(source, /float mag1 = step\(0\.999975, magnitudeSeed\)/);
+  assert.match(source, /float mag0 = step\(0\.999997, magnitudeSeed\)/);
+  assert.match(source, /arcticCyan = vec3\(0\.025, 0\.30, 0\.70\)/);
+  assert.match(source, /silverCloud = vec3\(0\.20, 0\.36, 0\.60\)/);
+  assert.match(source, /galacticEmission = clamp/);
   assert.match(source, /uGalaxyIntensity/);
 });
 

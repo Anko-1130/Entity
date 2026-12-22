@@ -32,6 +32,7 @@ const STAR_FRAGMENT = /* glsl */`
     p += dot(p, p.yzx + 33.33);
     return fract((p.x + p.y) * p.z);
   }
+
   float valueNoise(vec3 p) {
     vec3 i = floor(p);
     vec3 f = fract(p);
@@ -50,6 +51,7 @@ const STAR_FRAGMENT = /* glsl */`
       f.z
     );
   }
+
   float fbm(vec3 p) {
     float sum = 0.0;
     float amplitude = 0.56;
@@ -64,68 +66,97 @@ const STAR_FRAGMENT = /* glsl */`
   void main() {
     vec3 d = normalize(vDirection);
 
-    // A great-circle galactic plane is aligned with the editor's default view.
-    // Its curved, turbulent band crosses the entire celestial sphere.
+    // A warped great-circle plane forms a continuous Milky Way across the sky.
     vec3 galacticNormal = normalize(vec3(0.55, -0.60, 0.58));
     float latitude = asin(clamp(dot(d, galacticNormal), -1.0, 1.0));
     float warp = 0.045 * sin(d.x * 4.3 + d.z * 2.1)
                + 0.018 * sin(d.x * 11.0 - d.y * 5.0);
-    float galacticBand = exp(-pow((latitude - warp) / 0.145, 2.0));
+    float galacticBand = exp(-pow((latitude - warp) / 0.172, 2.0));
 
+    // Multi-scale gas, filaments and opaque dust lanes create a deep, layered band.
     float broad = fbm(d * 17.0 + vec3(0.0, 2.7, 4.1));
     float clouds = fbm(d * 43.0 + vec3(5.2, 1.4, 8.1));
     float filaments = fbm(d * 91.0 - vec3(3.7, 8.2, 1.3));
-    float structure = broad * 0.46 + clouds * 0.37 + filaments * 0.17;
-    float gas = smoothstep(0.28, 0.62, structure);
     float dustNoise = fbm(d * 67.0 + vec3(9.1, 2.2, 6.4));
-    float dustLanes = smoothstep(0.52, 0.76, dustNoise);
-    float nebula = galacticBand * gas * (0.46 + 0.54 * clouds);
-    nebula *= 1.0 - dustLanes * 0.76;
+    float gas = smoothstep(0.255, 0.625, broad * 0.44 + clouds * 0.35 + filaments * 0.21);
+    float dustLanes = smoothstep(0.47, 0.76, dustNoise);
+    float nebula = galacticBand * gas * (0.48 + 0.52 * smoothstep(0.28, 0.72, clouds));
+    nebula *= 1.0 - dustLanes * 0.68;
 
-    vec3 deepIndigo = vec3(0.018, 0.030, 0.095);
-    vec3 violetGas = vec3(0.15, 0.055, 0.27);
-    vec3 roseGas = vec3(0.26, 0.085, 0.20);
-    vec3 ionizedTeal = vec3(0.025, 0.15, 0.22);
-    vec3 nebulaColor = mix(deepIndigo, violetGas, smoothstep(0.38, 0.72, clouds));
-    nebulaColor = mix(nebulaColor, roseGas, smoothstep(0.48, 0.78, broad) * 0.48);
-    nebulaColor = mix(nebulaColor, ionizedTeal, smoothstep(0.55, 0.82, filaments) * 0.42);
-    float galacticCore = exp(-pow((latitude + 0.035) / 0.075, 2.0))
-      * exp(-pow((d.x - 0.28) / 0.38, 2.0));
-    nebulaColor = mix(nebulaColor, vec3(0.34, 0.16, 0.24), galacticCore * 0.58);
-    vec3 galaxyLight = nebulaColor * nebula * (0.92 + galacticCore * 0.34) * uGalaxyIntensity;
+    float galacticCore = exp(-pow((latitude + 0.028) / 0.067, 2.0))
+      * exp(-pow((d.x - 0.28) / 0.40, 2.0));
+    float innerArm = exp(-pow((latitude - warp * 0.55) / 0.082, 2.0));
+    float silverRim = innerArm * smoothstep(0.34, 0.73, filaments) * (1.0 - dustLanes);
 
-    // Deterministic direction-space cells keep stars evenly distributed over
-    // the whole sky instead of clustering them only along the Milky Way.
-    vec3 cell = d * 350.0;
+    vec3 abyssBlue = vec3(0.006, 0.018, 0.075);
+    vec3 cobaltGas = vec3(0.012, 0.075, 0.32);
+    vec3 arcticCyan = vec3(0.025, 0.30, 0.70);
+    vec3 silverCloud = vec3(0.20, 0.36, 0.60);
+    vec3 violetGas = vec3(0.095, 0.075, 0.30);
+    vec3 nebulaColor = mix(abyssBlue, cobaltGas, smoothstep(0.27, 0.66, clouds));
+    nebulaColor = mix(nebulaColor, arcticCyan, smoothstep(0.43, 0.74, filaments) * 0.72);
+    nebulaColor = mix(nebulaColor, silverCloud, smoothstep(0.48, 0.78, broad) * 0.38);
+    nebulaColor = mix(nebulaColor, violetGas, smoothstep(0.57, 0.84, dustNoise) * 0.24);
+    nebulaColor = mix(nebulaColor, vec3(0.28, 0.45, 0.70), galacticCore * 0.58);
+
+    float galacticEmission = clamp(nebula * (0.62 + galacticCore * 0.42 + silverRim * 0.22), 0.0, 0.82);
+    vec3 galaxyLight = nebulaColor * galacticEmission * uGalaxyIntensity * 0.78;
+    galaxyLight += vec3(0.045, 0.14, 0.32) * silverRim * nebula * uGalaxyIntensity * 0.32;
+
+    // Direction-space cells cover the complete celestial sphere. A 292-cell
+    // angular frequency with 6% occupancy yields approximately 60k faint stars.
+    vec3 cell = d * 292.0;
     vec3 cellId = floor(cell);
     vec3 local = fract(cell) - 0.5;
     float seed = hash31(cellId);
+    float magnitudeSeed = hash31(cellId + 91.7);
     vec3 jitter = vec3(
       hash31(cellId + 1.17),
       hash31(cellId + 2.31),
       hash31(cellId + 3.79)
     ) - 0.5;
-    float starRadius = mix(0.16, 0.29, hash31(cellId + 11.3));
+    float starRadius = mix(0.18, 0.34, hash31(cellId + 11.3));
     float starDistance = length(local - jitter * 0.46);
     float starShape = 1.0 - smoothstep(starRadius * 0.58, starRadius, starDistance);
-    float star = step(0.944, seed) * starShape;
+    float beaconShape = 1.0 - smoothstep(starRadius * 0.90, starRadius * 1.55, starDistance);
+    float backgroundStars = step(0.94, seed) * starShape;
 
-    float brightSeed = hash31(cellId + 91.7);
-    float brightStar = step(0.99925, brightSeed) * starShape;
-    float twinkle = 0.94 + 0.06 * sin(uTime * (0.8 + brightSeed * 2.1) + seed * 41.0);
-    vec3 starTint = mix(vec3(0.56, 0.70, 1.0), vec3(1.0, 0.80, 0.62), brightSeed);
-    float stellarEnergy = (star * 0.88 + brightStar * 1.48) * twinkle * uStarIntensity;
+    // Apparent-magnitude tiers, with progressively rarer brighter stars.
+    float mag4 = step(0.994, magnitudeSeed) * beaconShape;
+    float mag3 = step(0.9983, magnitudeSeed) * beaconShape;
+    float mag2 = step(0.99972, magnitudeSeed) * beaconShape;
+    float mag1 = step(0.999975, magnitudeSeed) * beaconShape;
+    float mag0 = step(0.999997, magnitudeSeed) * beaconShape;
+
+    float twinkle = 0.965 + 0.035 * sin(uTime * (0.65 + magnitudeSeed * 1.8) + seed * 41.0);
+    float temperature = hash31(cellId + 17.9);
+    vec3 coolStar = vec3(0.66, 0.82, 1.0);
+    vec3 whiteStar = vec3(0.92, 0.96, 1.0);
+    vec3 warmStar = vec3(1.0, 0.82, 0.62);
+    vec3 starTint = mix(coolStar, whiteStar, smoothstep(0.18, 0.72, temperature));
+    starTint = mix(starTint, warmStar, smoothstep(0.82, 0.98, temperature) * 0.72);
+
+    float stellarEnergy = (
+      backgroundStars * 0.54 +
+      mag4 * 0.30 +
+      mag3 * 0.62 +
+      mag2 * 1.12 +
+      mag1 * 2.35 +
+      mag0 * 3.65
+    ) * twinkle * uStarIntensity;
     vec3 stellarLight = starTint * stellarEnergy;
 
-    // Very restrained diffraction on only the rare brighter stars.
+    // Only first-magnitude beacons receive a visible halo and subtle diffraction.
+    float brightHalo = exp(-starDistance * 5.0) * (mag1 * 0.24 + mag0 * 0.34);
     float crossX = exp(-abs(local.y - jitter.y * 0.46) * 95.0)
                  * exp(-abs(local.x - jitter.x * 0.46) * 13.0);
     float crossY = exp(-abs(local.x - jitter.x * 0.46) * 95.0)
                  * exp(-abs(local.y - jitter.y * 0.46) * 13.0);
-    stellarLight += starTint * (crossX + crossY) * brightStar * 0.10 * uStarIntensity;
+    stellarLight += starTint * (brightHalo + (crossX + crossY) * (mag1 * 0.12 + mag0 * 0.20)) * uStarIntensity;
 
     vec3 color = galaxyLight + stellarLight;
-    float alpha = clamp(nebula * 0.42 + star + brightStar, 0.0, 1.0) * uVisibility;
+    float starAlpha = backgroundStars * 0.68 + mag4 * 0.35 + mag3 * 0.52 + mag2 * 0.72 + mag1 + mag0;
+    float alpha = clamp(nebula * 0.58 + starAlpha, 0.0, 1.0) * uVisibility;
     color *= uVisibility;
     gl_FragColor = vec4(color, alpha);
   }
@@ -155,10 +186,10 @@ const SKY_GRADE_FRAGMENT = /* glsl */`
 
     vec3 zenithNight = vec3(0.006, 0.014, 0.050);
     vec3 zenithTwilight = vec3(0.035, 0.070, 0.19);
-    vec3 zenithDay = vec3(0.12, 0.32, 0.62);
+    vec3 zenithDay = vec3(0.10, 0.36, 0.74);
     vec3 horizonNight = vec3(0.025, 0.045, 0.105);
     vec3 horizonTwilight = vec3(0.72, 0.235, 0.16);
-    vec3 horizonDay = vec3(0.54, 0.72, 0.88);
+    vec3 horizonDay = vec3(0.49, 0.74, 0.94);
 
     vec3 zenith = mix(zenithNight, zenithTwilight, twilight);
     zenith = mix(zenith, zenithDay, daylight);
@@ -172,6 +203,8 @@ const SKY_GRADE_FRAGMENT = /* glsl */`
     horizonColor = mix(horizonColor, vec3(1.0, 0.42, 0.25), solarHorizonGlow * 0.34);
 
     vec3 color = mix(horizonColor, zenith, upper);
+    vec3 dayBlue = mix(vec3(0.47, 0.72, 0.93), vec3(0.10, 0.34, 0.72), upper);
+    color = mix(color, dayBlue, daylight * 0.14);
     float twilightBand = twilight * exp(-pow((d.y - 0.15) / 0.30, 2.0));
     color += vec3(0.12, 0.065, 0.16) * twilightBand * 0.18;
 
@@ -181,11 +214,12 @@ const SKY_GRADE_FRAGMENT = /* glsl */`
     vec3 belowHorizon = mix(
       vec3(0.018, 0.030, 0.075),
       vec3(0.055, 0.085, 0.16),
-      twilight * 0.52 + daylight * 0.18
+      twilight * 0.52
     );
+    belowHorizon = mix(belowHorizon, vec3(0.12, 0.24, 0.39), daylight * 0.66);
     color = mix(belowHorizon, color, upper);
     float belowBlend = 1.0 - smoothstep(-0.28, 0.08, d.y);
-    float alpha = mix(0.96, 0.14 + horizon * 0.12 + twilightBand * 0.04, upper);
+    float alpha = mix(0.96, 0.20 + horizon * 0.15 + twilightBand * 0.05, upper);
     alpha = max(alpha, belowBlend * 0.88);
     alpha *= mix(0.92, 1.0, uMode);
     gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.97));
@@ -485,9 +519,9 @@ export class Atmosphere {
 
   setPreset(name) {
     const presets={
-      day:{sun:[0.36,0.78,-0.51],turbidity:2.2,rayleigh:2.1,mie:0.0044,clouds:0.04,depth:0.92,moonEmissive:0.08,moonVisible:false},
-      dusk:{sun:[0.66,0.075,-0.74],turbidity:3.0,rayleigh:2.55,mie:0.0068,clouds:0.025,depth:1.05,moonEmissive:0.18,moonVisible:false},
-      night:{sun:[0.45,-0.28,-0.85],turbidity:2.0,rayleigh:1.35,mie:0.0014,clouds:0.015,depth:0.82,moonEmissive:0.68,moonVisible:true},
+      day:{sun:[0.36,0.78,-0.51],turbidity:2.0,rayleigh:2.25,mie:0.0038,clouds:0.18,depth:1.02,moonEmissive:0.08,moonVisible:false},
+      dusk:{sun:[0.66,0.075,-0.74],turbidity:2.8,rayleigh:2.5,mie:0.0062,clouds:0.12,depth:1.0,moonEmissive:0.18,moonVisible:false},
+      night:{sun:[0.45,-0.28,-0.85],turbidity:1.8,rayleigh:1.25,mie:0.0012,clouds:0.02,depth:0.82,moonEmissive:0.68,moonVisible:true},
     };
     const preset=presets[name];
     if(!preset) throw new RangeError(`Unknown atmosphere preset: ${name}`);

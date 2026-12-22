@@ -497,7 +497,7 @@ body.scene-mode .inspector-panel {
   visibility: hidden;
   pointer-events: none;
   transform: translate3d(calc(100% + 24px), 0, 0);
-  transition: transform .24s cubic-bezier(.2,.75,.2,1), opacity .18s ease, visibility .24s;
+  transition: transform .24s cubic-bezier(.2,.75,.2,1), opacity .18s ease;
 }
 body.scene-mode.scene-settings-open .inspector-panel {
   opacity: 1;

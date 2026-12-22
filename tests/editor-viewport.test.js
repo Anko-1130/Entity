@@ -13,8 +13,10 @@ test("editor startup does not create a demo landscape or decorative foreground",
 
 test("editor provides a real two-scale grid isolated to the viewport helper layer", async () => {
   const source = await read("../src/main.js");
-  assert.match(source, /new GridHelper\(600, 600/);
-  assert.match(source, /new GridHelper\(600, 60/);
+  assert.match(source, /new PlaneGeometry\(600, 600, 1, 1\)/);
+  assert.match(source, /float minor = gridLine\(worldXZ\)/);
+  assert.match(source, /float major = gridLine\(worldXZ \/ 10\.0\)/);
+  assert.match(source, /distanceFade = 1\.0 - smoothstep\(38\.0, 260\.0/);
   assert.match(source, /helper\.layers\.set\(31\)/);
   assert.match(source, /engine\.camera\.layers\.enable\(31\)/);
   const controller = await read("../src/ui/EditorUI.ts");

@@ -33,13 +33,19 @@ export class GraphicsPipeline {
     if (!context.getExtension('EXT_color_buffer_float')) {
       throw new Error('EXT_color_buffer_float is required for the HDR linear render pipeline on this device.');
     }
+    const debugInfo = context.getExtension('WEBGL_debug_renderer_info');
+    const gpuRenderer = debugInfo
+      ? String(context.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL))
+      : String(context.getParameter(context.RENDERER));
+    this.isSoftwareRenderer = /swiftshader|llvmpipe|software renderer/i.test(gpuRenderer);
+    this.maxTextureSize = context.getParameter(context.MAX_TEXTURE_SIZE);
 
     this.scene = scene;
     this.camera = camera;
     this.canvas = canvas;
     const viewportWidth = Math.max(1, canvas.clientWidth || window.innerWidth);
     const viewportHeight = Math.max(1, canvas.clientHeight || window.innerHeight);
-    this.isCompactViewport = window.innerWidth <= 900 || viewportWidth <= 720;
+    this.isCompactViewport = window.innerWidth <= 900 || viewportWidth <= 720 || this.isSoftwareRenderer || this.maxTextureSize < 4096;
     this.pixelRatioCap = this.isCompactViewport ? 1.0 : 1.65;
     this.renderer = new WebGLRenderer({ canvas, context, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
@@ -144,7 +150,7 @@ export class GraphicsPipeline {
     const height = Math.max(1, this.canvas.clientHeight || window.innerHeight);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.isCompactViewport = window.innerWidth <= 900 || width <= 720;
+    this.isCompactViewport = window.innerWidth <= 900 || width <= 720 || this.isSoftwareRenderer || this.maxTextureSize < 4096;
     this.pixelRatioCap = this.isCompactViewport ? 1.0 : 1.65;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
     this.renderer.setSize(width, height, false);

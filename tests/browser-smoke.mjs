@@ -82,12 +82,20 @@ try {
   assert.equal(await page.locator("#asset-dock").isVisible(), true);
   assert.equal(await page.getByText("CURRENT ATMOSPHERE").count(), 0);
   assert.equal(await page.getByText("Ember Twilight").count(), 0);
-  assert.equal(await page.locator("#cloud-amount").inputValue(), "0.025");
+  assert.equal(await page.locator("#cloud-amount").inputValue(), "0.12");
+  await page.locator('[data-preset="day"]').first().click();
+  assert.equal(await page.locator("#cloud-amount").inputValue(), "0.18", "day preset must use sparse daytime cumulus");
+  assert.equal(await page.locator("#star-intensity").inputValue(), "0");
+  await page.screenshot({ path: `${screenshotDir}/desktop-editor-day.png`, animations: "disabled" });
+  await page.locator('[data-preset="dusk"]').first().click();
+  assert.equal(await page.locator("#cloud-amount").inputValue(), "0.12", "dusk preset must retain a light broken-cloud layer");
   await page.screenshot({ path: `${screenshotDir}/desktop-editor-dusk.png`, animations: "disabled" });
 
   await page.locator('[data-preset="night"]').first().click();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('[data-preset="night"]').first().getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator("#star-intensity").inputValue(), "1.42", "night preset must reveal a dense star field");
+  assert.equal(await page.locator("#galaxy-intensity").inputValue(), "1.68", "night preset must reveal the galactic band");
   await page.screenshot({ path: `${screenshotDir}/desktop-editor-night.png`, animations: "disabled" });
 
   await page.locator("#create-box").click();
@@ -120,6 +128,32 @@ try {
   assert.equal(await page.locator("#asset-dock").evaluate((node) => node.classList.contains("is-expanded")), true);
   await page.screenshot({ path: `${screenshotDir}/desktop-editor-with-objects.png`, animations: "disabled" });
 
+  // SCENE mode must replace the editor chrome with a full-viewport world.
+  await page.locator("#scene-mode-enter").click();
+  assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), true);
+  assert.equal(await page.locator(".appbar").isVisible(), false);
+  assert.equal(await page.locator(".toolbar").isVisible(), false);
+  assert.equal(await page.locator("#scene-panel").isVisible(), false);
+  assert.equal(await page.locator("#asset-dock").isVisible(), false);
+  assert.equal(await page.locator("#scene-mode-hud").isVisible(), true);
+  const sceneViewport = await page.locator("#viewport").boundingBox();
+  assert.ok(sceneViewport && sceneViewport.width >= 1000 && sceneViewport.height >= 700,
+    `SCENE canvas must fill the desktop viewport: ${JSON.stringify(sceneViewport)}`);
+  await page.screenshot({ path: `${screenshotDir}/desktop-scene-mode.png`, animations: "disabled" });
+  await page.locator("#scene-settings-toggle").click();
+  assert.equal(await page.locator("#scene-settings-toggle").getAttribute("aria-expanded"), "true");
+  assert.equal(await page.locator("#inspector-panel").isVisible(), true);
+  const sceneSettingsBounds = await page.locator("#inspector-panel").boundingBox();
+  assert.ok(sceneSettingsBounds && sceneSettingsBounds.width <= 400 && sceneSettingsBounds.x > 600,
+    `SCENE settings must be a compact right overlay: ${JSON.stringify(sceneSettingsBounds)}`);
+  await page.screenshot({ path: `${screenshotDir}/desktop-scene-settings.png`, animations: "disabled" });
+  await page.locator("#inspector-close-mobile").click();
+  assert.equal(await page.locator("#inspector-panel").isVisible(), false);
+  await page.locator("#scene-settings-toggle").click();
+  await page.locator("#scene-editor-return").click();
+  assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), false);
+  assert.equal(await page.locator(".appbar").isVisible(), true);
+  
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);
   assert.ok(await page.locator("#viewport").isVisible());
@@ -138,14 +172,29 @@ try {
   await page.locator("#inspector-close-mobile").click();
   await page.screenshot({ path: `${screenshotDir}/mobile-editor.png`, animations: "disabled" });
 
+  await page.locator("#scene-mode-enter").click();
+  assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), true);
+  const mobileSceneViewport = await page.locator("#viewport").boundingBox();
+  assert.ok(mobileSceneViewport && mobileSceneViewport.width >= 380 && mobileSceneViewport.height >= 820,
+    `mobile SCENE canvas must fill the screen: ${JSON.stringify(mobileSceneViewport)}`);
+  await page.screenshot({ path: `${screenshotDir}/mobile-scene-mode.png`, animations: "disabled" });
+  await page.locator("#scene-settings-toggle").click();
+  assert.equal(await page.locator("#inspector-panel").isVisible(), true);
+  const mobileSettingsBounds = await page.locator("#inspector-panel").boundingBox();
+  assert.ok(mobileSettingsBounds && mobileSettingsBounds.width <= 370 && mobileSettingsBounds.x >= 10,
+    `mobile SCENE settings must remain within the viewport: ${JSON.stringify(mobileSettingsBounds)}`);
+  await page.screenshot({ path: `${screenshotDir}/mobile-scene-settings.png`, animations: "disabled" });
+  await page.locator("#scene-editor-return").click();
+  assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), false);
+
   assert.deepEqual(pageErrors, [], "browser must not throw uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser must not emit console errors");
   process.stdout.write(JSON.stringify({
     result: "PASS",
     webgl: gpu.version,
     viewport: { width: gpu.width, height: gpu.height },
-    desktop: "editor layout + environment presets + primitive creation + hierarchy + transform tools + grid + asset dock",
-    mobile: "viewport + hierarchy drawer + inspector drawer",
+    desktop: "editor + time-of-day atmosphere + primitive editing + immersive SCENE + glass settings drawer + grid",
+    mobile: "editor drawers + immersive full-screen SCENE + responsive settings overlay",
     pageErrors: pageErrors.length,
     consoleErrors: consoleErrors.length,
     browserEvents,

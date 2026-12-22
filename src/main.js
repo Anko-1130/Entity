@@ -114,7 +114,7 @@ engine.scene.add(grid);
 
 const transform = new TransformControls(engine.camera, canvas);
 transform.setMode('translate');
-transform.setSize(window.innerWidth <= 900 ? 0.72 : 0.9);
+transform.setSize(window.innerWidth <= 900 ? 0.56 : 0.68);
 const transformHelper = transform.getHelper();
 transformHelper.name = 'Entity.Editor.TransformGizmo';
 transformHelper.traverse((node) => node.layers.set(31));

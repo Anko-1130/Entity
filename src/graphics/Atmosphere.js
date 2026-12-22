@@ -99,9 +99,27 @@ const STAR_FRAGMENT = /* glsl */`
     nebulaColor = mix(nebulaColor, violetGas, smoothstep(0.57, 0.84, dustNoise) * 0.24);
     nebulaColor = mix(nebulaColor, vec3(0.28, 0.45, 0.70), galacticCore * 0.58);
 
-    float galacticEmission = clamp(nebula * (0.62 + galacticCore * 0.42 + silverRim * 0.22), 0.0, 0.82);
-    vec3 galaxyLight = nebulaColor * galacticEmission * uGalaxyIntensity * 0.78;
-    galaxyLight += vec3(0.045, 0.14, 0.32) * silverRim * nebula * uGalaxyIntensity * 0.32;
+    float galacticEmission = clamp(nebula * (0.78 + galacticCore * 0.62 + silverRim * 0.34), 0.0, 1.0);
+    vec3 galaxyLight = nebulaColor * galacticEmission * uGalaxyIntensity * 1.12;
+    galaxyLight += vec3(0.055, 0.22, 0.52) * silverRim * nebula * uGalaxyIntensity * 0.48;
+
+    // Distant emission nebulae are layered away from the galactic plane so
+    // the whole sky gains cinematic depth instead of one isolated bright stripe.
+    float nebulaA = fbm(d * 8.5 + vec3(12.4, 3.1, 7.8));
+    float nebulaB = fbm(d * 19.0 + vec3(2.8, 14.2, 5.6));
+    float nebulaC = fbm(d * 36.0 - vec3(8.1, 4.7, 13.3));
+    float distantCloud = smoothstep(0.48, 0.72, nebulaA * 0.48 + nebulaB * 0.34 + nebulaC * 0.18);
+    float distantMask = smoothstep(0.18, 0.62, nebulaA) * (1.0 - galacticBand * 0.62);
+    float emissionFilaments = smoothstep(0.48, 0.76, nebulaC) * distantCloud;
+    vec3 deepIndigo = vec3(0.018, 0.035, 0.16);
+    vec3 electricBlue = vec3(0.018, 0.16, 0.48);
+    vec3 ionizedCyan = vec3(0.035, 0.42, 0.78);
+    vec3 paleSilver = vec3(0.30, 0.48, 0.72);
+    vec3 distantColor = mix(deepIndigo, electricBlue, smoothstep(0.32, 0.72, nebulaB));
+    distantColor = mix(distantColor, ionizedCyan, smoothstep(0.54, 0.82, nebulaC) * 0.72);
+    distantColor = mix(distantColor, paleSilver, smoothstep(0.64, 0.86, nebulaA) * 0.36);
+    float distantEmission = distantCloud * distantMask * (0.22 + emissionFilaments * 0.52);
+    vec3 deepNebulaLight = distantColor * distantEmission * uGalaxyIntensity * 0.72;
 
     // Direction-space cells cover the complete celestial sphere. A 292-cell
     // angular frequency with 6% occupancy yields approximately 60k faint stars.
@@ -119,7 +137,7 @@ const STAR_FRAGMENT = /* glsl */`
     float starDistance = length(local - jitter * 0.46);
     float starShape = 1.0 - smoothstep(starRadius * 0.58, starRadius, starDistance);
     float beaconShape = 1.0 - smoothstep(starRadius * 0.90, starRadius * 1.55, starDistance);
-    float backgroundStars = step(0.94, seed) * starShape;
+    float backgroundStars = step(0.925, seed) * starShape;
 
     // Apparent-magnitude tiers, with progressively rarer brighter stars.
     float mag4 = step(0.994, magnitudeSeed) * beaconShape;
@@ -128,7 +146,7 @@ const STAR_FRAGMENT = /* glsl */`
     float mag1 = step(0.999975, magnitudeSeed) * beaconShape;
     float mag0 = step(0.999997, magnitudeSeed) * beaconShape;
 
-    float twinkle = 0.965 + 0.035 * sin(uTime * (0.65 + magnitudeSeed * 1.8) + seed * 41.0);
+    float twinkle = 0.91 + 0.09 * sin(uTime * (0.72 + magnitudeSeed * 2.4) + seed * 41.0);
     float temperature = hash31(cellId + 17.9);
     vec3 coolStar = vec3(0.66, 0.82, 1.0);
     vec3 whiteStar = vec3(0.92, 0.96, 1.0);
@@ -137,12 +155,12 @@ const STAR_FRAGMENT = /* glsl */`
     starTint = mix(starTint, warmStar, smoothstep(0.82, 0.98, temperature) * 0.72);
 
     float stellarEnergy = (
-      backgroundStars * 0.54 +
-      mag4 * 0.30 +
-      mag3 * 0.62 +
-      mag2 * 1.12 +
-      mag1 * 2.35 +
-      mag0 * 3.65
+      backgroundStars * 0.92 +
+      mag4 * 0.52 +
+      mag3 * 0.88 +
+      mag2 * 1.48 +
+      mag1 * 2.85 +
+      mag0 * 4.35
     ) * twinkle * uStarIntensity;
     vec3 stellarLight = starTint * stellarEnergy;
 
@@ -152,9 +170,9 @@ const STAR_FRAGMENT = /* glsl */`
                  * exp(-abs(local.x - jitter.x * 0.46) * 13.0);
     float crossY = exp(-abs(local.x - jitter.x * 0.46) * 95.0)
                  * exp(-abs(local.y - jitter.y * 0.46) * 13.0);
-    stellarLight += starTint * (brightHalo + (crossX + crossY) * (mag1 * 0.12 + mag0 * 0.20)) * uStarIntensity;
+    stellarLight += starTint * (brightHalo + (crossX + crossY) * (mag1 * 0.18 + mag0 * 0.28)) * uStarIntensity;
 
-    vec3 color = galaxyLight + stellarLight;
+    vec3 color = galaxyLight + deepNebulaLight + stellarLight;
     float starAlpha = backgroundStars * 0.68 + mag4 * 0.35 + mag3 * 0.52 + mag2 * 0.72 + mag1 + mag0;
     float alpha = clamp(nebula * 0.58 + starAlpha, 0.0, 1.0) * uVisibility;
     color *= uVisibility;

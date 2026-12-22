@@ -34,7 +34,18 @@ export class Engine {
     this.environmentLighting = new EnvironmentLighting(
       this.graphics.renderer, this.scene, this.atmosphere,
     );
-    this.gi = enableGI ? new DynamicIrradianceGrid(this.graphics.renderer, this.scene) : null;
+    const compactViewport = window.innerWidth <= 900 || viewportWidth <= 720;
+    this.gi = enableGI
+      ? new DynamicIrradianceGrid(this.graphics.renderer, this.scene, compactViewport ? {
+        center: [0, 3, 0],
+        size: [32, 12, 32],
+        resolution: [3, 1, 3],
+        cubemapSize: 16,
+        bounces: 0,
+        probeInterval: 0.12,
+        maxFrameTime: 1 / 24,
+      } : {})
+      : null;
     this.running = false;
     this.lastFrame = 0;
     this.elapsed = 0;

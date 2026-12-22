@@ -1,16 +1,18 @@
-# ENTITY — WebGL2 Game Engine / World Editor
+# ENTITY — 3D Game Engine and World Editor
 
-ENTITY is a graphics-first 3D game-engine foundation built on Three.js r187. The repository contains the engine runtime, rendering pipeline, atmosphere system, lightweight ECS, and a browser-based world-editor viewport. WebGL2 is the current renderer target; WebGPU and WebGL1 backends are not implemented.
+ENTITY is a graphics-first 3D game-engine foundation using Three.js r187 and WebGL2. The browser application is a world editor, not a pre-built scenery showcase.
 
-## Run locally
+## Run
 
-- Node.js 20 or newer
+- Node.js 20+
 - A browser with WebGL2 and `EXT_color_buffer_float`
 
 ```bash
 npm install
 npm run dev
 ```
+
+Validation commands:
 
 ```bash
 npm run check
@@ -20,40 +22,45 @@ npm run build
 npm run test:browser
 ```
 
-## Editor viewport
+## Editor
 
-The editor deliberately opens an **empty world**. It does not ship with a decorative landscape, pedestal, water plane, pillars, or sample meshes. The initial view is an editing workspace for building a game world, not a finished scene presented as a demo.
+The editor starts with an empty scene. Its workspace is organized into a scene hierarchy, a resizable 3D viewport, an inspector, and a project/console dock.
 
-The sky remains present independently of editor UI visibility. The viewport contains a two-scale construction grid: minor lines for placement and stronger major lines for spatial reading. The grid is a non-physical editor aid and can be toggled from the top toolbar or with `G`. Orbit, pan, zoom, and keyboard camera navigation are supported. The environment inspector exposes atmosphere, cloud, starfield, galaxy, GI, exposure and bloom controls.
+Current interactive editor functions:
 
-## Graphics pipeline
+- Create box, sphere and plane primitives.
+- Select created meshes from the viewport or scene hierarchy.
+- Translate, rotate and scale a selected object with transform gizmos and keyboard shortcuts.
+- Edit object name, transform values, base color and roughness.
+- Toggle the two-scale construction grid from the toolbar or with `G`.
+- Adjust time of day, solar height, cloud coverage, cloud depth, stars, galactic emission, GI, exposure, atmospheric perspective and bloom.
 
-All scene color is kept in a centralized linear-HDR pipeline:
+The construction grid and transform gizmos are editor-only helpers on a separate camera layer. They do not belong to the game scene or the environment-probe capture. Render-target sizes, camera aspect and post-processing targets follow the actual viewport element rather than the browser window.
 
-1. Three.js scene rendering into a `HalfFloatType` target with four-cascade practical CSM and soft PCF shadows.
+The project dock currently provides an empty asset view and a runtime console view. Full asset import, animation timelines, terrain tools, physics authoring, scripting panels, packaging and build pipelines remain future engine work and are not represented as finished features.
+
+## Rendering
+
+The renderer uses a centralized linear-HDR pipeline:
+
+1. Half-float HDR scene rendering with four-cascade CSM and soft PCF shadows.
 2. GTAO with denoising for screen-space visibility and contact occlusion.
-3. Aerial perspective plus a 6-step mobile / 10-step desktop spherical-shell volumetric cloud integration using Beer-Lambert extinction, secondary sun-ray extinction and a low-order multiple-scattering approximation.
-4. Multi-resolution Unreal-style Bloom with a deliberately high threshold to avoid washing out the solar disc and stars.
-5. One final `OutputPass` for ACES tone mapping and sRGB conversion.
+3. Depth-aware aerial perspective and a low-density spherical-shell cloud integration.
+4. Multi-resolution bloom.
+5. One final OutputPass for ACES tone mapping and sRGB conversion.
 
-Do not add independent tone mapping or sRGB conversions to intermediate passes. Keep render-target allocations persistent and dispose them with the owning subsystem.
-
-## Atmosphere and sky
-
-The atmosphere uses the r187 `Sky` addon for analytic Rayleigh/Mie scattering, with a separate controlled color grade for the horizon and upper-sky transition. The sun aureole is intentionally restrained; direct solar brightness is not meant to obscure the viewport.
-
-The star shader distributes deterministic stars over the entire celestial sphere, rather than restricting them to a single band. A warped galactic great-circle band crosses the sky and combines broad nebular gas, fine filaments, colored emission and darker dust lanes. Stars and galaxy brightness are adjustable independently. The night preset reveals the full field while daylight fades it naturally.
-
-Clouds are rendered in the main view by a depth-aware volumetric pass. It samples procedural 3D density, applies Beer-Lambert extinction, view/sun phase lighting, secondary sun-ray attenuation and a low-order multiple-scattering approximation. It is not a high-sample spectral cloud solver and trades sample count for real-time performance.
+The sky combines analytic Rayleigh/Mie scattering, a full-sphere background grade, a deterministic all-sky star distribution and a warped galactic great-circle band with nebular gas, filaments and dust lanes. Below-horizon directions retain a deep atmospheric gradient in the empty editor scene rather than exposing a black background. Default cloud coverage is intentionally sparse; cloud density and coverage remain adjustable.
 
 ## Global illumination
 
-`DynamicIrradianceGrid` uses Three.js r187's `LightProbeGridWebGL` addon. The addon captures probe cubemaps, projects them to L2 spherical harmonics on the GPU, stores them in a 3D atlas, and supports additional indirect-bounce passes. The engine schedules one probe update at a time and skips updates during detected CPU frame spikes.
+`DynamicIrradianceGrid` uses Three.js r187's `LightProbeGridWebGL` addon. It captures probe cubemaps, projects them to L2 spherical harmonics, stores them in a 3D atlas and supports additional indirect-bounce passes. Probe updates are time-sliced.
 
-The stock r187 `LightProbeGridWebGL` does **not** expose directional depth moments, probe relocation, or temporal hysteresis. GTAO contributes denoised near-field screen-space visibility/contact occlusion, but it is not a substitute for directional DDGI visibility and cannot prevent all off-screen light leaks. This implementation does not claim those missing features are complete.
+The stock r187 addon does not expose directional depth moments, probe relocation or temporal hysteresis. GTAO is not a substitute for directional DDGI visibility. Those limitations remain explicit.
 
-## Runtime and validation
+## Compatibility
 
-The UI is plain HTML/CSS with a small vanilla TypeScript controller. Desktop uses a right-side environment inspector; narrow viewports use a touch-operated bottom sheet. The browser smoke suite starts the production build in Chromium, requests a WebGL2 context, exercises environment presets and the mobile inspector, toggles the editor grid, and fails on browser exceptions or console errors.
+WebGL2 is currently the only renderer backend. WebGL1 and WebGPU backends are not implemented. Physical-device tests for Android 9, iOS 12, Windows 10 and macOS Mojave remain outstanding; Chromium CI success is not evidence of support on those devices.
 
-CI runs JavaScript syntax checks, TypeScript checks, Node regression tests, the production build, and the Chromium browser smoke suite.
+## CI
+
+GitHub Actions runs JavaScript syntax checks, TypeScript checks, Node regression tests, a production build, and Chromium WebGL2 browser tests for editor creation, transforms, responsive panels, environment presets and console errors. QA screenshots are retained as workflow artifacts.

@@ -17,7 +17,7 @@ test("editor provides a real two-scale grid isolated to the viewport helper laye
   assert.match(source, /float minor = gridLine\(worldXZ\)/);
   assert.match(source, /float major = gridLine\(worldXZ \/ 10\.0\)/);
   assert.match(source, /distanceFade = 1\.0 - smoothstep\(38\.0, 260\.0/);
-  assert.match(source, /helper\.layers\.set\(31\)/);
+  assert.match(source, /gridSurface\.layers\.set\(31\)/);
   assert.match(source, /engine\.camera\.layers\.enable\(31\)/);
   const controller = await read("../src/ui/EditorUI.ts");
   assert.match(controller, /this\.editor\.grid\.visible = !this\.editor\.grid\.visible/);

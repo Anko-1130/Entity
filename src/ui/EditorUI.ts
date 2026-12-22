@@ -1,6 +1,24 @@
-import { Raycaster, Vector2, type Camera, type Object3D } from "three";
-import type { TransformControls } from "three/addons/controls/TransformControls.js";
-
+interface Vector3Value { x: number; y: number; z: number }
+interface EditorMaterial {
+  color?: { getHexString(): string; set(value: string): void };
+  roughness?: number;
+}
+interface EditorObject {
+  uuid: string;
+  name: string;
+  type: string;
+  position: Vector3Value;
+  rotation: Vector3Value;
+  scale: Vector3Value;
+  material?: EditorMaterial;
+  updateMatrixWorld(force?: boolean): void;
+}
+interface TransformController {
+  setMode(mode: "translate" | "rotate" | "scale"): void;
+  attach(object: EditorObject): void;
+  detach(): void;
+  addEventListener(type: string, listener: (event: { value: boolean }) => void): void;
+}
 type TimePreset = "day" | "dusk" | "night";
 type TransformMode = "translate" | "rotate" | "scale";
 type PrimitiveKind = "box" | "sphere" | "plane";
@@ -10,7 +28,7 @@ interface LightControl {
 }
 
 interface EngineControl {
-  camera: Camera;
+  camera: { position: { set(x: number, y: number, z: number): unknown } };
   atmosphere: {
     setPreset(name: TimePreset): { sun: number[]; clouds: number; depth: number };
     setSunHeight(value: number): void;
@@ -46,8 +64,8 @@ interface CameraControls {
 
 interface EditorState {
   grid: { visible: boolean };
-  objects: Object3D[];
-  transform: TransformControls;
+  objects: EditorObject[];
+  transform: TransformController;
   create(kind: PrimitiveKind): Object3D;
 }
 
@@ -104,7 +122,6 @@ function formatSetting(setting: string, value: number): string {
 
 export class EditorUI {
   private readonly abort = new AbortController();
-  private readonly canvas = element<HTMLCanvasElement>("viewport");
   private readonly toast = element<HTMLElement>("toast");
   private readonly inspector = element<HTMLElement>("inspector-panel");
   private readonly hierarchy = element<HTMLElement>("scene-panel");
@@ -113,9 +130,7 @@ export class EditorUI {
   private readonly selectionEmpty = element<HTMLElement>("selection-empty");
   private readonly objectProperties = element<HTMLElement>("object-properties");
   private readonly objectName = element<HTMLInputElement>("object-name");
-  private readonly raycaster = new Raycaster();
-  private readonly pointer = new Vector2();
-  private selected: Object3D | null = null;
+  private selected: EditorObject | null = null;
   private activePreset: TimePreset = "dusk";
   private toastTimer = 0;
   private lastStatusUpdate = 0;
@@ -213,7 +228,7 @@ export class EditorUI {
     }
   }
 
-  private selectObject(object: Object3D | null): void {
+  selectObject(object: EditorObject | null): void {
     this.selected = object;
     document.querySelectorAll<HTMLButtonElement>("[data-system-node]").forEach((node) => node.classList.remove("is-selected"));
     if (object) {
@@ -284,7 +299,7 @@ export class EditorUI {
       input.value = (values[input.dataset.transform ?? ""] ?? 0).toFixed(2);
     });
 
-    const material = (object as Object3D & { material?: { color?: { getHexString(): string }; roughness?: number } }).material;
+    const material = object.material;
     if (material?.color) element<HTMLInputElement>("object-color").value = `#${material.color.getHexString()}`;
     if (material?.roughness !== undefined) element<HTMLInputElement>("object-roughness").value = String(material.roughness);
   }
@@ -302,8 +317,7 @@ export class EditorUI {
 
   private applyMaterialColor(value: string): void {
     if (!this.selected) return;
-    const object = this.selected as Object3D & { material?: { color?: { set(value: string): void } } };
-    object.material?.color?.set(value);
+    this.selected.material?.color?.set(value);
   }
 
   private onSettingInput(input: HTMLInputElement): void {
@@ -332,13 +346,6 @@ export class EditorUI {
     this.showToast(this.editor.grid.visible ? "グリッドを表示しました" : "グリッドを非表示にしました");
   }
 
-  private selectAtPointer(event: PointerEvent): void {
-    this.pointer.x = (event.clientX / Math.max(this.canvas.clientWidth, 1)) * 2 - 1;
-    this.pointer.y = -(event.clientY / Math.max(this.canvas.clientHeight, 1)) * 2 + 1;
-    this.raycaster.setFromCamera(this.pointer, this.engine.camera);
-    const hits = this.raycaster.intersectObjects(this.editor.objects, false);
-    this.selectObject(hits[0]?.object ?? null);
-  }
 
   private bindEvents(): void {
     const signal = this.abort.signal;
@@ -442,7 +449,7 @@ export class EditorUI {
     element<HTMLInputElement>("object-roughness").addEventListener("input", (event) => {
       if (!this.selected) return;
       const value = Number((event.currentTarget as HTMLInputElement).value);
-      const object = this.selected as Object3D & { material?: { roughness?: number } };
+      const object = this.selected;
       if (object.material && "roughness" in object.material) object.material.roughness = value;
     }, { signal });
 
@@ -452,19 +459,6 @@ export class EditorUI {
       this.showToast("GIプローブの更新を開始しました");
     }, { signal });
 
-    this.canvas.addEventListener("pointerdown", (event) => {
-      this.pointerStart = { x: event.clientX, y: event.clientY };
-    }, { signal });
-    this.canvas.addEventListener("pointerup", (event) => {
-      if (!this.pointerStart || this.editor.transform.dragging) { this.pointerStart = null; return; }
-      const dx = event.clientX - this.pointerStart.x;
-      const dy = event.clientY - this.pointerStart.y;
-      this.pointerStart = null;
-      if (Math.hypot(dx, dy) > 5) return;
-      if (this.editor.transform.axis) return;
-      this.selectAtPointer(event);
-    }, { signal });
-    this.canvas.addEventListener("pointercancel", () => { this.pointerStart = null; }, { signal });
 
     this.editor.transform.addEventListener("dragging-changed", (event) => {
       this.controls.enabled = !event.value;
@@ -496,10 +490,6 @@ export class EditorUI {
     this.showToast(`${object.name} を作成しました`);
   }
 
-  private updatePointerlessSceneTree(): void {
-    this.renderObjectTree();
-    this.updateSceneCounters();
-  }
 
   update(elapsed: number): void {
     if (elapsed - this.lastStatusUpdate < 0.4) return;

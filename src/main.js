@@ -6,7 +6,9 @@ import {
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
+  Raycaster,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -131,6 +133,26 @@ const ui = new EditorUI(engine, controls, {
   transform,
   create: createPrimitive,
 });
+
+const raycaster = new Raycaster();
+const pointer = new Vector2();
+let pointerStart = null;
+canvas.addEventListener('pointerdown', (event) => {
+  pointerStart = { x: event.clientX, y: event.clientY };
+});
+canvas.addEventListener('pointerup', (event) => {
+  if (!pointerStart || transform.dragging) { pointerStart = null; return; }
+  const distance = Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y);
+  pointerStart = null;
+  if (distance > 5 || transform.axis) return;
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
+  raycaster.setFromCamera(pointer, engine.camera);
+  const hit = raycaster.intersectObjects(objects, false)[0];
+  ui.selectObject(hit?.object ?? null);
+});
+canvas.addEventListener('pointercancel', () => { pointerStart = null; });
 
 // OrbitControls and TransformControls own camera and gizmo gestures; editor
 // selection only reacts to a short, unclaimed click on the canvas.

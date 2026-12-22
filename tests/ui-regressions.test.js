@@ -67,8 +67,9 @@ test("night sky renders a dense magnitude-tier starfield and saturated blue-silv
   assert.match(source, /float mag2 = step\(0\.99972, magnitudeSeed\)/);
   assert.match(source, /float mag1 = step\(0\.999975, magnitudeSeed\)/);
   assert.match(source, /float mag0 = step\(0\.999997, magnitudeSeed\)/);
-  assert.match(source, /arcticCyan = vec3\(0\.075, 0\.43, 0\.72\)/);
-  assert.match(source, /silverCloud = vec3\(0\.38, 0\.53, 0\.72\)/);
+  assert.match(source, /arcticCyan = vec3\(0\.025, 0\.30, 0\.70\)/);
+  assert.match(source, /silverCloud = vec3\(0\.20, 0\.36, 0\.60\)/);
+  assert.match(source, /galacticEmission = clamp/);
   assert.match(source, /uGalaxyIntensity/);
 });
 

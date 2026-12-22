@@ -1,4 +1,4 @@
-import { Raycaster, Vector2, type Object3D } from "three";
+import { Raycaster, Vector2, type Camera, type Object3D } from "three";
 import type { TransformControls } from "three/addons/controls/TransformControls.js";
 
 type TimePreset = "day" | "dusk" | "night";
@@ -10,9 +10,7 @@ interface LightControl {
 }
 
 interface EngineControl {
-  camera: {
-    position: { set(x: number, y: number, z: number): unknown };
-  };
+  camera: Camera;
   atmosphere: {
     setPreset(name: TimePreset): { sun: number[]; clouds: number; depth: number };
     setSunHeight(value: number): void;
@@ -217,11 +215,13 @@ export class EditorUI {
 
   private selectObject(object: Object3D | null): void {
     this.selected = object;
+    document.querySelectorAll<HTMLButtonElement>("[data-system-node]").forEach((node) => node.classList.remove("is-selected"));
     if (object) {
       this.editor.transform.attach(object);
       this.setInspectorTab("object");
     } else {
       this.editor.transform.detach();
+      document.querySelector<HTMLButtonElement>('[data-system-node="environment"]')?.classList.add("is-selected");
     }
     this.renderObjectTree();
     this.updateObjectInspector();

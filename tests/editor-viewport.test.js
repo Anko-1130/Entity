@@ -17,7 +17,9 @@ test("editor provides a real two-scale grid isolated to the viewport helper laye
   assert.match(source, /new GridHelper\(600, 60/);
   assert.match(source, /helper\.layers\.set\(31\)/);
   assert.match(source, /engine\.camera\.layers\.enable\(31\)/);
-  assert.match(source, /grid\.visible/);
+  const controller = await read("../src/ui/EditorUI.ts");
+  assert.match(controller, /this\.editor\.grid\.visible = !this\.editor\.grid\.visible/);
+  assert.match(controller, /aria-pressed", String\(this\.editor\.grid\.visible\)/);
 });
 
 test("the editor object creation callback creates real mesh primitives", async () => {
@@ -29,9 +31,11 @@ test("the editor object creation callback creates real mesh primitives", async (
 });
 
 test("selection, transform gizmo and property inspector are connected", async () => {
-  const source = await read("../src/ui/EditorUI.ts");
-  assert.match(source, /intersectObjects\(this\.editor\.objects, false\)/);
-  assert.match(source, /this\.editor\.transform\.attach\(object\)/);
+  const controller = await read("../src/ui/EditorUI.ts");
+  const bootstrap = await read("../src/main.js");
+  assert.match(bootstrap, /raycaster\.intersectObjects\(objects, false\)/);
+  assert.match(bootstrap, /ui\.selectObject\(hit\?\.object \?\? null\)/);
+  assert.match(controller, /this\.editor\.transform\.attach\(object\)/);
   assert.match(source, /setMode\(mode\)/);
   assert.match(source, /data-transform/);
   assert.match(source, /applyObjectTransform/);

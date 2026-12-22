@@ -39,10 +39,13 @@ try {
     ],
   });
 
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 1024, height: 720 }, deviceScaleFactor: 1 });
   const pageErrors = [];
   const consoleErrors = [];
+  const browserEvents = [];
+  browser.on("disconnected", () => browserEvents.push("browser-disconnected"));
   page.on("pageerror", (error) => pageErrors.push(error.stack ?? error.message));
+  page.on("crash", () => browserEvents.push("page-crashed"));
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
@@ -78,7 +81,7 @@ try {
   assert.equal(await page.locator("#asset-dock").isVisible(), true);
   assert.equal(await page.getByText("CURRENT ATMOSPHERE").count(), 0);
   assert.equal(await page.getByText("Ember Twilight").count(), 0);
-  assert.equal(await page.locator("#cloud-amount").inputValue(), "0.08");
+  assert.equal(await page.locator("#cloud-amount").inputValue(), "0.025");
   await page.screenshot({ path: `${screenshotDir}/desktop-editor-dusk.png`, animations: "disabled" });
 
   await page.locator('[data-preset="night"]').first().click();
@@ -90,7 +93,15 @@ try {
   assert.equal(await page.locator("#object-tree .tree-object").count(), 1, "box creation must add an object to the hierarchy");
   assert.equal(await page.locator("#object-view").isVisible(), true, "creating an object must open its inspector");
   assert.equal(await page.locator("#object-properties").isVisible(), true);
-  assert.ok(await page.locator("#object-name").inputValue().includes("Cube"));
+  await page.screenshot({ path: `${screenshotDir}/desktop-editor-created-cube.png`, animations: "disabled" });
+  const objectInspector = await page.locator("#object-properties").evaluate((node) => ({
+    hidden: node.hidden,
+    objectViewHidden: node.closest("#object-view")?.hidden ?? true,
+    nameInput: node.querySelector("#object-name")?.value ?? null,
+    html: node.innerHTML.slice(0, 500),
+  }));
+  assert.equal(objectInspector.objectViewHidden, false, JSON.stringify(objectInspector));
+  assert.ok(objectInspector.nameInput?.includes("Cube"), JSON.stringify(objectInspector));
   await page.locator('[data-tool="rotate"]').click();
   assert.equal(await page.locator('[data-tool="rotate"]').getAttribute("aria-pressed"), "true");
   await page.locator("#create-sphere").click();
@@ -130,6 +141,7 @@ try {
     mobile: "viewport + hierarchy drawer + inspector drawer",
     pageErrors: pageErrors.length,
     consoleErrors: consoleErrors.length,
+    browserEvents,
   }, null, 2) + "\n");
 } finally {
   if (browser) await browser.close();

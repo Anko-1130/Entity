@@ -88,14 +88,14 @@ const PRESETS: Record<TimePreset, Preset> = {
     stars: 0.0, galaxy: 0.0,
   },
   dusk: {
-    sunIntensity: 2.35, ambient: 0.075, hemi: 0.30,
-    exposure: 0.98, fog: 0.00012, fogColor: 0x8e6676, bloom: 0.08,
-    stars: 0.12, galaxy: 0.22,
+    sunIntensity: 2.25, ambient: 0.085, hemi: 0.34,
+    exposure: 0.99, fog: 0.00011, fogColor: 0x9a7488, bloom: 0.055,
+    stars: 0.16, galaxy: 0.28,
   },
   night: {
-    sunIntensity: 0.12, ambient: 0.035, hemi: 0.12,
-    exposure: 0.94, fog: 0.00006, fogColor: 0x202d50, bloom: 0.08,
-    stars: 1.12, galaxy: 1.25,
+    sunIntensity: 0.12, ambient: 0.04, hemi: 0.14,
+    exposure: 0.96, fog: 0.00005, fogColor: 0x202d50, bloom: 0.055,
+    stars: 1.42, galaxy: 1.68,
   },
 };
 
@@ -346,6 +346,20 @@ export class EditorUI {
     this.showToast(this.editor.grid.visible ? "グリッドを表示しました" : "グリッドを非表示にしました");
   }
 
+  private setSceneMode(active: boolean): void {
+    document.body.classList.toggle("scene-mode", active);
+    this.setSceneSettingsOpen(false);
+    element<HTMLButtonElement>("scene-mode-enter").setAttribute("aria-pressed", String(active));
+    requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+  }
+
+  private setSceneSettingsOpen(open: boolean): void {
+    const expanded = document.body.classList.contains("scene-mode") && open;
+    document.body.classList.toggle("scene-settings-open", expanded);
+    const button = element<HTMLButtonElement>("scene-settings-toggle");
+    button.setAttribute("aria-expanded", String(expanded));
+    button.setAttribute("aria-label", expanded ? "設定を閉じる" : "設定を開く");
+  }
 
   private bindEvents(): void {
     const signal = this.abort.signal;
@@ -379,6 +393,11 @@ export class EditorUI {
     element<HTMLButtonElement>("scene-create").addEventListener("click", () => this.addObject("box"), { signal });
 
     element<HTMLButtonElement>("grid-toggle").addEventListener("click", () => this.toggleGrid(), { signal });
+    element<HTMLButtonElement>("scene-mode-enter").addEventListener("click", () => this.setSceneMode(true), { signal });
+    element<HTMLButtonElement>("scene-settings-toggle").addEventListener("click", () => {
+      this.setSceneSettingsOpen(!document.body.classList.contains("scene-settings-open"));
+    }, { signal });
+    element<HTMLButtonElement>("scene-editor-return").addEventListener("click", () => this.setSceneMode(false), { signal });
     element<HTMLButtonElement>("camera-reset").addEventListener("click", () => {
       this.engine.camera.position.set(0, 6, 17);
       this.controls.target.set(0, 0, 0);
@@ -400,6 +419,7 @@ export class EditorUI {
     }, { signal });
     element<HTMLButtonElement>("inspector-close-mobile").addEventListener("click", () => {
       this.inspector.classList.remove("mobile-open");
+      this.setSceneSettingsOpen(false);
     }, { signal });
 
     element<HTMLButtonElement>("asset-dock-toggle").addEventListener("click", () => {
@@ -478,6 +498,11 @@ export class EditorUI {
       if (event.code === "KeyE") this.setTool("rotate");
       if (event.code === "KeyR") this.setTool("scale");
       if (event.code === "Escape") {
+        if (document.body.classList.contains("scene-mode")) {
+          if (document.body.classList.contains("scene-settings-open")) this.setSceneSettingsOpen(false);
+          else this.setSceneMode(false);
+          return;
+        }
         this.hierarchy.classList.remove("mobile-open");
         this.inspector.classList.remove("mobile-open");
         this.selectObject(null);

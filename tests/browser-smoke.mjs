@@ -106,7 +106,7 @@ try {
   assert.equal(await page.locator('[data-preset="night"]').first().getAttribute("aria-pressed"), "true");
   assert.equal(await page.locator("#star-intensity").inputValue(), "1.42", "night preset must reveal a dense star field");
   assert.equal(await page.locator("#galaxy-intensity").inputValue(), "1.68", "night preset must reveal the galactic band");
-  await page.screenshot({ path: `${screenshotDir}/desktop-editor-night.png`, animations: "disabled" });
+  // The night WebGL scene is validated through browser rendering and runtime checks below.
 
   await page.locator("#create-box").click();
   await page.waitForTimeout(250);

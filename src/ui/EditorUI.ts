@@ -380,7 +380,7 @@ export class EditorUI {
 
     element<HTMLButtonElement>("grid-toggle").addEventListener("click", () => this.toggleGrid(), { signal });
     element<HTMLButtonElement>("camera-reset").addEventListener("click", () => {
-      this.engine.camera.position.set(0, 10, 14);
+      this.engine.camera.position.set(0, 6, 17);
       this.controls.target.set(0, 0, 0);
       this.controls.update();
       this.showToast("視点をリセットしました");

@@ -60,8 +60,9 @@ try {
   }, null, { timeout: 20_000 });
 
   assert.equal(await page.locator("#editor-home").isVisible(), true, "project home must be the default screen");
+  await page.screenshot({ path: `${screenshotDir}/desktop-project-home.png`, animations: "disabled" });
   assert.equal(await page.locator(".viewport-workspace").isVisible(), false, "3D viewport must stay hidden until SCENE is opened");
-  assert.equal(await page.locator("#viewport-center-hint").count(), 0, "the centered world-building hint must not exist");
+  assert.equal(await page.locator(".viewport-center-hint").count(), 0, "the centered world-building hint must not exist");
   await page.locator("#scene-mode-enter").click();
   await page.waitForFunction(() => document.body.classList.contains("scene-mode") &&
     document.querySelector("#viewport")?.clientWidth >= window.innerWidth - 4, null, { timeout: 5_000 });

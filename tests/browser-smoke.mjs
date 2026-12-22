@@ -60,6 +60,7 @@ try {
   }, null, { timeout: 20_000 });
 
   assert.equal(await page.locator("#editor-home").isVisible(), true, "project home must be the default screen");
+  assert.equal(await page.locator("#asset-dock").isVisible(), true, "project assets dock must be available from the default workspace");
   await page.screenshot({ path: `${screenshotDir}/desktop-project-home.png`, animations: "disabled" });
   assert.equal(await page.locator(".viewport-workspace").isVisible(), false, "3D viewport must stay hidden until SCENE is opened");
   assert.equal(await page.locator(".viewport-center-hint").count(), 0, "the centered world-building hint must not exist");
@@ -144,6 +145,8 @@ try {
     const canvas = document.querySelector("#viewport");
     return canvas && canvas.width >= window.innerWidth - 4 && canvas.height >= window.innerHeight - 4;
   }, null, { timeout: 5_000 });
+  const portraitSceneTransform = await page.locator(".workspace").evaluate((node) => getComputedStyle(node).transform);
+  assert.notEqual(portraitSceneTransform, "none", "portrait mobile SCENE must rotate into landscape orientation");
   await page.waitForTimeout(120);
   assert.equal(await page.locator(".appbar").isVisible(), false);
   assert.equal(await page.locator(".toolbar").isVisible(), false);

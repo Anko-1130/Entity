@@ -70,7 +70,7 @@ const STAR_FRAGMENT = /* glsl */`
     float latitude = asin(clamp(dot(d, galacticNormal), -1.0, 1.0));
     float warp = 0.045 * sin(d.x * 4.3 + d.z * 2.1)
                + 0.018 * sin(d.x * 11.0 - d.y * 5.0);
-    float galacticBand = exp(-pow((latitude - warp) / 0.19, 2.0));
+    float galacticBand = exp(-pow((latitude - warp) / 0.145, 2.0));
 
     float broad = fbm(d * 17.0 + vec3(0.0, 2.7, 4.1));
     float clouds = fbm(d * 43.0 + vec3(5.2, 1.4, 8.1));
@@ -80,7 +80,7 @@ const STAR_FRAGMENT = /* glsl */`
     float dustNoise = fbm(d * 67.0 + vec3(9.1, 2.2, 6.4));
     float dustLanes = smoothstep(0.52, 0.76, dustNoise);
     float nebula = galacticBand * gas * (0.46 + 0.54 * clouds);
-    nebula *= 1.0 - dustLanes * 0.62;
+    nebula *= 1.0 - dustLanes * 0.76;
 
     vec3 deepIndigo = vec3(0.018, 0.030, 0.095);
     vec3 violetGas = vec3(0.15, 0.055, 0.27);
@@ -89,11 +89,14 @@ const STAR_FRAGMENT = /* glsl */`
     vec3 nebulaColor = mix(deepIndigo, violetGas, smoothstep(0.38, 0.72, clouds));
     nebulaColor = mix(nebulaColor, roseGas, smoothstep(0.48, 0.78, broad) * 0.48);
     nebulaColor = mix(nebulaColor, ionizedTeal, smoothstep(0.55, 0.82, filaments) * 0.42);
-    vec3 galaxyLight = nebulaColor * nebula * 0.92 * uGalaxyIntensity;
+    float galacticCore = exp(-pow((latitude + 0.035) / 0.075, 2.0))
+      * exp(-pow((d.x - 0.28) / 0.38, 2.0));
+    nebulaColor = mix(nebulaColor, vec3(0.34, 0.16, 0.24), galacticCore * 0.58);
+    vec3 galaxyLight = nebulaColor * nebula * (0.92 + galacticCore * 0.34) * uGalaxyIntensity;
 
     // Deterministic direction-space cells keep stars evenly distributed over
     // the whole sky instead of clustering them only along the Milky Way.
-    vec3 cell = d * 285.0;
+    vec3 cell = d * 350.0;
     vec3 cellId = floor(cell);
     vec3 local = fract(cell) - 0.5;
     float seed = hash31(cellId);
@@ -102,16 +105,16 @@ const STAR_FRAGMENT = /* glsl */`
       hash31(cellId + 2.31),
       hash31(cellId + 3.79)
     ) - 0.5;
-    float starRadius = mix(0.075, 0.17, hash31(cellId + 11.3));
+    float starRadius = mix(0.085, 0.18, hash31(cellId + 11.3));
     float starDistance = length(local - jitter * 0.46);
     float starShape = 1.0 - smoothstep(starRadius * 0.58, starRadius, starDistance);
-    float star = step(0.968, seed) * starShape;
+    float star = step(0.960, seed) * starShape;
 
     float brightSeed = hash31(cellId + 91.7);
-    float brightStar = step(0.99945, brightSeed) * starShape;
+    float brightStar = step(0.99935, brightSeed) * starShape;
     float twinkle = 0.94 + 0.06 * sin(uTime * (0.8 + brightSeed * 2.1) + seed * 41.0);
     vec3 starTint = mix(vec3(0.56, 0.70, 1.0), vec3(1.0, 0.80, 0.62), brightSeed);
-    float stellarEnergy = (star * 0.68 + brightStar * 1.28) * twinkle * uStarIntensity;
+    float stellarEnergy = (star * 0.78 + brightStar * 1.36) * twinkle * uStarIntensity;
     vec3 stellarLight = starTint * stellarEnergy;
 
     // Very restrained diffraction on only the rare brighter stars.

@@ -141,6 +141,11 @@ try {
   assert.equal(await page.locator("#scene-panel").isVisible(), false);
   assert.equal(await page.locator("#asset-dock").isVisible(), false);
   assert.equal(await page.locator("#scene-mode-hud").isVisible(), true);
+  assert.equal(await page.locator("#scene-grid-toggle").getAttribute("aria-pressed"), "true");
+  await page.locator("#scene-grid-toggle").click();
+  assert.equal(await page.locator("#scene-grid-toggle").getAttribute("aria-pressed"), "false");
+  await page.locator("#scene-grid-toggle").click();
+  assert.equal(await page.locator("#scene-grid-toggle").getAttribute("aria-pressed"), "true");
   const sceneViewport = await page.locator("#viewport").boundingBox();
   assert.ok(sceneViewport && sceneViewport.width >= 1000 && sceneViewport.height >= 700,
     `SCENE canvas must fill the desktop viewport: ${JSON.stringify(sceneViewport)}`);
@@ -150,6 +155,8 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#inspector-panel")).visibility === "visible",
     null, { timeout: 2_000 });
   assert.equal(await page.locator("#inspector-panel").isVisible(), true);
+  assert.equal(await page.locator('[data-inspector-tab="environment"]').getAttribute("aria-selected"), "true",
+    "SCENE settings should open on the environment tab");
   const sceneSettingsBounds = await page.locator("#inspector-panel").boundingBox();
   assert.ok(sceneSettingsBounds && sceneSettingsBounds.width <= 400 && sceneSettingsBounds.x > 600,
     `SCENE settings must be a compact right overlay: ${JSON.stringify(sceneSettingsBounds)}`);

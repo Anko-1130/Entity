@@ -39,8 +39,10 @@ export class GraphicsPipeline {
     this.canvas = canvas;
     const viewportWidth = Math.max(1, canvas.clientWidth || window.innerWidth);
     const viewportHeight = Math.max(1, canvas.clientHeight || window.innerHeight);
+    this.isCompactViewport = window.innerWidth <= 900 || viewportWidth <= 720;
+    this.pixelRatioCap = this.isCompactViewport ? 1.0 : 1.65;
     this.renderer = new WebGLRenderer({ canvas, context, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.15 : 1.65));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
     this.renderer.setSize(viewportWidth, viewportHeight, false);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
@@ -53,15 +55,15 @@ export class GraphicsPipeline {
     this.csm = new CSM({
       camera,
       parent: scene,
-      cascades: 4,
-      maxFar: 260,
+      cascades: this.isCompactViewport ? 2 : 4,
+      maxFar: this.isCompactViewport ? 170 : 260,
       mode: 'practical',
-      shadowMapSize: shadowSize,
+      shadowMapSize: this.isCompactViewport ? Math.min(shadowSize, 1024) : shadowSize,
       shadowBias: 0.000015,
       lightDirection: initialSunDirection.clone().negate(),
       lightIntensity: 2.35,
       lightNear: 1,
-      lightFar: 900,
+      lightFar: this.isCompactViewport ? 650 : 900,
       lightMargin: 160,
     });
     this.csm.fade = true;
@@ -87,7 +89,7 @@ export class GraphicsPipeline {
       distanceExponent: 1.18,
       thickness: 0.12,
       scale: 1.15,
-      samples: 16,
+      samples: this.isCompactViewport ? 8 : 16,
       screenSpaceRadius: true,
     });
     this.gtaoPass.updatePdMaterial({ lumaPhi: 8, depthPhi: 2.5, normalPhi: 3, radius: 8 });
@@ -142,7 +144,9 @@ export class GraphicsPipeline {
     const height = Math.max(1, this.canvas.clientHeight || window.innerHeight);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.15 : 1.65));
+    this.isCompactViewport = window.innerWidth <= 900 || width <= 720;
+    this.pixelRatioCap = this.isCompactViewport ? 1.0 : 1.65;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
     this.renderer.setSize(width, height, false);
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(width, height);

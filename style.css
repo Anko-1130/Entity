@@ -291,6 +291,7 @@ body.panels-hidden .viewport-workspace { grid-column: 1; }
 }
 @media (max-width: 860px) {
   :root { --topbar-h: 40px; --toolbar-h: 43px; --asset-h: 46px; --status-h: 22px; }
+  .app-shell { grid-template-rows: var(--topbar-h) var(--toolbar-h) minmax(0,1fr) auto var(--status-h); }
   .appbar { padding: 0 9px; gap: 10px; }
   .app-brand { min-width: auto; gap: 8px; }
   .brand-name { font-size: 11px; }
@@ -313,8 +314,8 @@ body.panels-hidden .viewport-workspace { grid-column: 1; }
   .scene-panel { left: 0; border-right: 1px solid var(--border-strong); }
   .inspector-panel { right: 0; border-left: 1px solid var(--border-strong); }
   .scene-panel.mobile-open, .inspector-panel.mobile-open { display: flex; }
-  .asset-dock { overflow: hidden; }
-  .asset-dock.is-expanded { height: min(38vh, 260px); }
+  .asset-dock { height: 46px; min-height: 46px; overflow: hidden; }
+  .asset-dock.is-expanded { height: min(38vh, 260px); min-height: min(38vh, 260px); }
   .asset-header { flex-basis: 45px; }
   .asset-content { min-height: 0; }
   .asset-dock:not(.is-expanded) .asset-content { display: none; }

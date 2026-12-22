@@ -57,7 +57,14 @@ export class DynamicIrradianceGrid {
     // automatically; the live irradiance atlas remains usable in the meantime.
     if (dt > this.config.maxFrameTime) return;
 
+    const editorHelpers = ["Entity.Editor.Grid", "Entity.Editor.TransformGizmo"]
+      .map((name) => this.scene.getObjectByName(name))
+      .filter(Boolean)
+      .map((object) => ({ object, visible: object.visible }));
+
     try {
+      // Editor-only aids must never be baked into the game's irradiance field.
+      for (const helper of editorHelpers) helper.object.visible = false;
       this.grid.bake(this.renderer, this.scene, {
         cubemapSize: this.config.cubemapSize,
         near: this.config.near,
@@ -84,6 +91,8 @@ export class DynamicIrradianceGrid {
       this.lastError = error;
       this.isBaking = false;
       console.error('[Entity] DDGI probe update failed:', error);
+    } finally {
+      for (const helper of editorHelpers) helper.object.visible = helper.visible;
     }
   }
 

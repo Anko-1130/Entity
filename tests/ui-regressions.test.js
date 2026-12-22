@@ -4,50 +4,73 @@ import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("Atmosphere imports the tested smoothstep helper before using it", async () => {
-  const source = await read("../src/graphics/Atmosphere.js");
-  assert.match(source, /import\s*\{\s*smoothstepCompat\s*\}\s*from\s*["']\.\.\/math\/smoothstep\.js["']/);
-  assert.match(source, /smoothstepCompat\(-0\.24,\s*0\.08,\s*this\.sunDirection\.y\)/);
+test("the page is an editor workspace, not an atmosphere showcase", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /class="workspace"/);
+  assert.match(html, /id="scene-panel"/);
+  assert.match(html, /id="viewport-host"/);
+  assert.match(html, /id="inspector-panel"/);
+  assert.match(html, /id="asset-dock"/);
+  assert.doesNotMatch(html, /CURRENT ATMOSPHERE|Ember Twilight|Golden hour/);
 });
 
-test("the wordmark has no decorative E glyph", async () => {
+test("all editor controller element references exist exactly once", async () => {
   const html = await read("../index.html");
-  assert.doesNotMatch(html, /brand-glyph/);
-  assert.match(html, /class="brand-name">ENTITY</);
-});
-
-test("static inspector IDs exist exactly once in the document", async () => {
-  const html = await read("../index.html");
-  const controller = await read("../src/ui/WorldInspector.ts");
+  const controller = await read("../src/ui/EditorUI.ts");
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(ids.length, new Set(ids).size, "duplicate HTML id found");
-  const required = [...controller.matchAll(/requireElement<[^>]+>\(["']([^"']+)["']\)/g)]
+  const required = [...controller.matchAll(/element<[^>]+>\(["']([^"']+)["']\)/g)]
     .map((match) => match[1]);
   for (const id of new Set(required)) assert.ok(ids.includes(id), `missing #${id}`);
 });
 
-test("opening the mobile inspector re-enables its controls", async () => {
-  const controller = await read("../src/ui/WorldInspector.ts");
-  assert.match(controller, /scroll\.inert\s*=\s*!open/);
-  assert.match(controller, /foot\.inert\s*=\s*!open/);
-  assert.match(controller, /inspector-close[\s\S]*?toggleSheet\(false\)/);
+test("the editor exposes real creation and transform tools", async () => {
+  const html = await read("../index.html");
+  const controller = await read("../src/ui/EditorUI.ts");
+  const source = await read("../src/main.js");
+  for (const id of ["create-box", "create-sphere", "create-plane"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /data-tool="translate"/);
+  assert.match(html, /data-tool="rotate"/);
+  assert.match(html, /data-tool="scale"/);
+  assert.match(controller, /this\.editor\.transform\.attach\(object\)/);
+  assert.match(controller, /this\.raycaster\.intersectObjects\(this\.editor\.objects, false\)/);
+  assert.match(source, /new TransformControls\(engine\.camera, canvas\)/);
 });
 
-
-test("volumetric fog initializes every vector uniform before frame updates", async () => {
-  const source = await read("../src/graphics/VolumetricFogPass.js");
-  assert.match(source, /import \{ Color, Vector3 \} from ["']three["']/);
-  assert.match(source, /uSunDirection\.value = new Vector3\(0, 1, 0\)/);
-  assert.match(source, /u\.uSunDirection\.value\.copy\(sunDirection\)/);
+test("clouds start sparse and the sky fills below the horizon", async () => {
+  const atmosphere = await read("../src/graphics/Atmosphere.js");
+  const volume = await read("../src/graphics/VolumetricFogPass.js");
+  assert.match(atmosphere, /clouds:0\.08/);
+  assert.match(atmosphere, /clouds:0\.04/);
+  assert.match(volume, /uCloudDensity: \{ value: 0\.0045 \}/);
+  assert.match(volume, /float threshold = 0\.70 - uCloudCoverage \* 0\.22/);
+  assert.match(atmosphere, /Below the astronomical horizon there is no ground mesh/);
+  assert.match(atmosphere, /clamp\(alpha, 0\.0, 0\.97\)/);
 });
 
-
-test("both procedural cloud fragment shaders close their main function", async () => {
+test("night sky distributes stars across the sphere and renders a traversing galactic band", async () => {
   const source = await read("../src/graphics/Atmosphere.js");
-  const low = source.match(/const CLOUD_FRAGMENT = \/\* glsl \*\/\x60([\s\S]*?)\x60;/)?.[1];
-  const high = source.match(/const CLOUD_HIGH_FRAGMENT = \/\* glsl \*\/\x60([\s\S]*?)\x60;/)?.[1];
-  assert.ok(low, "low cloud fragment shader must exist");
-  assert.ok(high, "high cloud fragment shader must exist");
-  assert.match(low, /gl_FragColor\s*=\s*vec4\([\s\S]*?\);\s*}\s*$/);
-  assert.match(high, /gl_FragColor\s*=\s*vec4\([\s\S]*?\);\s*}\s*$/);
+  assert.match(source, /vec3 galacticNormal = normalize\(vec3\(0\.0, 0\.96, -0\.29\)\)/);
+  assert.match(source, /float galacticBand = exp/);
+  assert.match(source, /vec3 cell = d \* 285\.0/);
+  assert.match(source, /float star = step\(0\.972, seed\)/);
+  assert.match(source, /uGalaxyIntensity/);
+});
+
+test("renderer follows the central viewport element, not full-window dimensions", async () => {
+  const renderer = await read("../src/graphics/Renderer.js");
+  const engine = await read("../src/Engine.js");
+  assert.match(renderer, /canvas\.clientWidth/);
+  assert.match(renderer, /new ResizeObserver/);
+  assert.match(renderer, /this\._resizeObserver\?\.observe\(canvas\.parentElement \?\? canvas\)/);
+  assert.match(engine, /canvas\.clientWidth/);
+});
+
+test("solar and bloom defaults stay restrained", async () => {
+  const atmosphere = await read("../src/graphics/Atmosphere.js");
+  const renderer = await read("../src/graphics/Renderer.js");
+  assert.match(atmosphere, /core = exp\([^;]+\) \* 0\.16/);
+  assert.match(renderer, /new UnrealBloomPass\(size, 0\.12, 0\.48, 1\.42\)/);
 });

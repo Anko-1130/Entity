@@ -29,22 +29,22 @@
 
       <div class="toolbar">
         <div class="tool-group transform-tools" role="group" aria-label="変形ツール">
-          <button class="tool-button" data-tool="select" type="button" aria-pressed="false" title="選択 (Q)">↖<span>選択</span></button>
-          <button class="tool-button is-active" data-tool="translate" type="button" aria-pressed="true" title="移動 (W)">✣<span>移動</span></button>
-          <button class="tool-button" data-tool="rotate" type="button" aria-pressed="false" title="回転 (E)">↻<span>回転</span></button>
-          <button class="tool-button" data-tool="scale" type="button" aria-pressed="false" title="拡縮 (R)">⤢<span>拡縮</span></button>
+          <button class="tool-button" data-tool="select" type="button" aria-pressed="false" title="選択 (Q)"><span>選択</span></button>
+          <button class="tool-button is-active" data-tool="translate" type="button" aria-pressed="true" title="移動 (W)"><span>移動</span></button>
+          <button class="tool-button" data-tool="rotate" type="button" aria-pressed="false" title="回転 (E)"><span>回転</span></button>
+          <button class="tool-button" data-tool="scale" type="button" aria-pressed="false" title="拡縮 (R)"><span>拡縮</span></button>
         </div>
         <span class="toolbar-separator"></span>
         <div class="tool-group create-tools" role="group" aria-label="オブジェクト作成">
           <span class="toolbar-caption">作成</span>
-          <button class="tool-button create-button" id="create-box" type="button" title="立方体を追加"><span class="tool-symbol">□</span><span>立方体</span></button>
-          <button class="tool-button create-button" id="create-sphere" type="button" title="球体を追加"><span class="tool-symbol">○</span><span>球体</span></button>
-          <button class="tool-button create-button" id="create-plane" type="button" title="平面を追加"><span class="tool-symbol">▱</span><span>平面</span></button>
+          <button class="tool-button create-button" id="create-box" type="button" title="立方体を追加"><span class="tool-symbol" aria-hidden="true"></span><span>立方体</span></button>
+          <button class="tool-button create-button" id="create-sphere" type="button" title="球体を追加"><span class="tool-symbol" aria-hidden="true"></span><span>球体</span></button>
+          <button class="tool-button create-button" id="create-plane" type="button" title="平面を追加"><span class="tool-symbol" aria-hidden="true"></span><span>平面</span></button>
         </div>
         <span class="toolbar-spacer"></span>
         <div class="tool-group viewport-tools">
-          <button class="tool-button compact" id="grid-toggle" type="button" aria-pressed="true" title="グリッド表示 (G)"><span class="grid-icon">▦</span><span>グリッド</span></button>
-          <button class="tool-button compact" id="camera-reset" type="button" title="視点をリセット">⟲<span>視点</span></button>
+          <button class="tool-button compact" id="grid-toggle" type="button" aria-pressed="true" title="グリッド表示 (G)"><span class="grid-icon" aria-hidden="true"></span><span>グリッド</span></button>
+          <button class="tool-button compact" id="camera-reset" type="button" title="視点をリセット"><span>視点</span></button>
         </div>
         <span class="toolbar-separator"></span>
         <div class="time-switch" role="group" aria-label="環境プリセット">
@@ -52,7 +52,7 @@
           <button class="time-button is-active" data-preset="dusk" type="button" aria-pressed="true">夕方</button>
           <button class="time-button" data-preset="night" type="button" aria-pressed="false">夜</button>
         </div>
-        <button class="tool-button compact ui-toggle" id="toggle-ui" type="button" aria-pressed="false" title="パネルを隠す">◫<span>UI</span></button>
+        <button class="tool-button compact ui-toggle" id="toggle-ui" type="button" aria-pressed="false" title="パネルを隠す"><span>UI</span></button>
       </div>
 
       <main class="workspace">
@@ -67,10 +67,10 @@
           </div>
           <div class="scene-tree" id="scene-tree">
             <button class="tree-row system-node is-selected" type="button" data-system-node="environment">
-              <span class="tree-chevron">⌄</span><span class="tree-icon environment-icon">◌</span><span>Environment</span><span class="tree-tag">SYSTEM</span>
+              <span>Environment</span><span class="tree-tag">SYSTEM</span>
             </button>
             <button class="tree-row system-node" type="button" data-system-node="camera">
-              <span class="tree-chevron">›</span><span class="tree-icon camera-icon">▣</span><span>Main Camera</span><span class="tree-tag">CAM</span>
+              <span>Main Camera</span><span class="tree-tag">CAM</span>
             </button>
             <div class="tree-divider"></div>
             <div class="tree-section-label">OBJECTS</div>
@@ -81,26 +81,22 @@
           <div class="panel-bottom-note"><span class="status-dot"></span> シーンは空です。オブジェクトを作成できます。</div>
         </aside>
 
+        <section class="editor-home" id="editor-home" aria-label="プロジェクトホーム">
+          <div class="editor-home-content">
+            <p class="editor-home-eyebrow">ENTITY WORKSPACE</p>
+            <h1>プロジェクトワークスペース</h1>
+            <p>シーンを開いて、3Dワールドの制作を開始します。</p>
+            <button class="editor-home-scene-button" id="editor-home-scene" type="button">SCENEを開く</button>
+          </div>
+        </section>
         <section class="viewport-workspace" aria-label="3Dビューポート">
           <div class="viewport-host" id="viewport-host">
             <canvas id="viewport" aria-label="3Dワールド編集ビューポート"></canvas>
             <div class="scene-mode-hud" id="scene-mode-hud">
               <div class="scene-mode-hud-left">
-                <span class="scene-mode-label">SCENE</span>
-                <button class="scene-grid-toggle is-active" id="scene-grid-toggle" type="button" aria-pressed="true" title="グリッド表示を切り替える">▦ GRID</button>
+                <button class="scene-grid-toggle is-active" id="scene-grid-toggle" type="button" aria-pressed="true" title="グリッド表示を切り替える">GRID</button>
               </div>
-              <button class="scene-settings-toggle" id="scene-settings-toggle" type="button" aria-label="設定を開く" aria-expanded="false">◀</button>
-            </div>
-            <div class="viewport-topline">
-              <div class="viewport-mode"><span class="mode-live"></span><span>PERSPECTIVE</span><span class="mode-divider">/</span><span>LIT</span></div>
-              <div class="viewport-axis" aria-label="ワールド軸"><span class="axis-x">X</span><span class="axis-y">Y</span><span class="axis-z">Z</span></div>
-            </div>
-            <div class="viewport-bottomline">
-              <span>ORBIT <kbd>左ドラッグ</kbd></span><span>PAN <kbd>右ドラッグ</kbd></span><span>ZOOM <kbd>ホイール</kbd></span>
-            </div>
-            <div class="viewport-center-hint" id="viewport-empty-hint">
-              <span class="hint-crosshair">＋</span>
-              <span>オブジェクトを作成してワールドを構築</span>
+              <button class="scene-settings-toggle" id="scene-settings-toggle" type="button" aria-label="設定を開く" aria-expanded="false">設定</button>
             </div>
           </div>
         </section>
@@ -211,13 +207,13 @@
           </div>
           <div class="asset-tools">
             <span id="asset-location">Assets /</span>
-            <button class="panel-icon-button" id="asset-dock-toggle" type="button" aria-label="アセットパネルを折りたたむ">⌄</button>
+            <button class="panel-icon-button" id="asset-dock-toggle" type="button" aria-label="アセットパネルを折りたたむ">折りたたむ</button>
           </div>
         </div>
         <div class="asset-content" id="project-content">
-          <div class="asset-folder"><span>▰</span><span>Assets</span></div>
+          <div class="asset-folder"><span>Assets</span></div>
           <div class="asset-empty">
-            <span class="asset-empty-icon">◇</span>
+            <span class="asset-empty-icon" aria-hidden="true"></span>
             <strong>アセットがありません</strong>
             <span>モデル、テクスチャ、マテリアルを追加すると、ここに表示されます。</span>
           </div>

@@ -94,9 +94,40 @@ const STAR_FRAGMENT = /* glsl */`
     nebulaColor = mix(nebulaColor, vec3(0.52, 0.25, 0.42), galacticCore * 0.58);
     vec3 galaxyLight = nebulaColor * nebula * (1.10 + galacticCore * 0.58) * uGalaxyIntensity;
 
-    // Deterministic direction-space cells keep stars evenly distributed over
-    // the whole sky instead of clustering them only along the Milky Way.
-    vec3 cell = d * 420.0;
+    // The galactic plane is a turbulent, layered luminous structure:
+    // cold cobalt dust clouds, cyan ionized filaments and silver star clouds.
+    float broad = fbm(d * 17.0 + vec3(0.0, 2.7, 4.1));
+    float clouds = fbm(d * 43.0 + vec3(5.2, 1.4, 8.1));
+    float filaments = fbm(d * 91.0 - vec3(3.7, 8.2, 1.3));
+    float dustNoise = fbm(d * 67.0 + vec3(9.1, 2.2, 6.4));
+    float dustLanes = smoothstep(0.47, 0.76, dustNoise);
+    float gas = smoothstep(0.255, 0.625, broad * 0.44 + clouds * 0.35 + filaments * 0.21);
+    float galacticCore = exp(-pow((latitude + 0.028) / 0.067, 2.0))
+      * exp(-pow((d.x - 0.28) / 0.40, 2.0));
+    float innerArm = exp(-pow((latitude - warp * 0.55) / 0.082, 2.0));
+    float nebula = galacticBand * gas * (0.48 + 0.52 * smoothstep(0.28, 0.72, clouds));
+    nebula *= 1.0 - dustLanes * 0.68;
+
+    vec3 abyssBlue = vec3(0.012, 0.028, 0.105);
+    vec3 cobaltGas = vec3(0.035, 0.16, 0.48);
+    vec3 arcticCyan = vec3(0.075, 0.43, 0.72);
+    vec3 silverCloud = vec3(0.38, 0.53, 0.72);
+    vec3 violetGas = vec3(0.18, 0.13, 0.42);
+    vec3 nebulaColor = mix(abyssBlue, cobaltGas, smoothstep(0.27, 0.66, clouds));
+    nebulaColor = mix(nebulaColor, arcticCyan, smoothstep(0.43, 0.74, filaments) * 0.72);
+    nebulaColor = mix(nebulaColor, silverCloud, smoothstep(0.48, 0.78, broad) * 0.54);
+    nebulaColor = mix(nebulaColor, violetGas, smoothstep(0.57, 0.84, dustNoise) * 0.24);
+    nebulaColor = mix(nebulaColor, vec3(0.48, 0.64, 0.82), galacticCore * 0.68);
+
+    float silverRim = innerArm * smoothstep(0.34, 0.73, filaments) * (1.0 - dustLanes);
+    float galacticEmission = nebula * (0.82 + galacticCore * 0.82 + silverRim * 0.42);
+    vec3 galaxyLight = nebulaColor * galacticEmission * uGalaxyIntensity;
+    galaxyLight += vec3(0.10, 0.25, 0.48) * silverRim * nebula * uGalaxyIntensity * 0.42;
+
+    // Direction-space cells cover the complete celestial sphere. At a cell
+    // frequency of 292, a 6% faint-star occupancy yields roughly sixty
+    // thousand background stars over 4π steradians, before magnitude classes.
+    vec3 cell = d * 292.0;
     vec3 cellId = floor(cell);
     vec3 local = fract(cell) - 0.5;
     float seed = hash31(cellId);
@@ -105,27 +136,50 @@ const STAR_FRAGMENT = /* glsl */`
       hash31(cellId + 2.31),
       hash31(cellId + 3.79)
     ) - 0.5;
-    float starRadius = mix(0.16, 0.29, hash31(cellId + 11.3));
+    float magnitudeSeed = hash31(cellId + 91.7);
+    float starRadius = mix(0.18, 0.34, hash31(cellId + 11.3));
     float starDistance = length(local - jitter * 0.46);
     float starShape = 1.0 - smoothstep(starRadius * 0.58, starRadius, starDistance);
-    float star = step(0.925, seed) * starShape;
+    float backgroundStars = step(0.94, seed) * starShape;
 
-    float brightSeed = hash31(cellId + 91.7);
-    float brightStar = step(0.9986, brightSeed) * starShape;
-    float twinkle = 0.94 + 0.06 * sin(uTime * (0.8 + brightSeed * 2.1) + seed * 41.0);
-    vec3 starTint = mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.86, 0.70), brightSeed);
-    float stellarEnergy = (star * 1.12 + brightStar * 2.10) * twinkle * uStarIntensity;
+    // Procedural apparent-magnitude tiers: common faint points, then much
+    // rarer 4th/3rd/2nd/1st magnitude stars and a handful of exceptional beacons.
+    float mag4 = step(0.994, magnitudeSeed) * starShape;
+    float mag3 = step(0.9983, magnitudeSeed) * starShape;
+    float mag2 = step(0.99972, magnitudeSeed) * starShape;
+    float mag1 = step(0.999975, magnitudeSeed) * starShape;
+    float mag0 = step(0.999997, magnitudeSeed) * starShape;
+
+    float twinkle = 0.965 + 0.035 * sin(uTime * (0.65 + magnitudeSeed * 1.8) + seed * 41.0);
+    vec3 coolStar = vec3(0.66, 0.82, 1.0);
+    vec3 whiteStar = vec3(0.92, 0.96, 1.0);
+    vec3 warmStar = vec3(1.0, 0.82, 0.62);
+    float temperature = hash31(cellId + 17.9);
+    vec3 starTint = mix(coolStar, whiteStar, smoothstep(0.18, 0.72, temperature));
+    starTint = mix(starTint, warmStar, smoothstep(0.82, 0.98, temperature) * 0.72);
+
+    float stellarEnergy = (
+      backgroundStars * 0.54 +
+      mag4 * 0.30 +
+      mag3 * 0.62 +
+      mag2 * 1.12 +
+      mag1 * 2.35 +
+      mag0 * 3.65
+    ) * twinkle * uStarIntensity;
     vec3 stellarLight = starTint * stellarEnergy;
 
-    // Very restrained diffraction on only the rare brighter stars.
+    // Only the brightest magnitude classes receive a soft optical halo and
+    // restrained diffraction spikes; the field remains crisp, not bloomed out.
+    float brightHalo = exp(-starDistance * 5.0) * (mag1 * 0.24 + mag0 * 0.34);
     float crossX = exp(-abs(local.y - jitter.y * 0.46) * 95.0)
                  * exp(-abs(local.x - jitter.x * 0.46) * 13.0);
     float crossY = exp(-abs(local.x - jitter.x * 0.46) * 95.0)
                  * exp(-abs(local.y - jitter.y * 0.46) * 13.0);
-    stellarLight += starTint * (crossX + crossY) * brightStar * 0.16 * uStarIntensity;
+    stellarLight += starTint * (brightHalo + (crossX + crossY) * (mag1 * 0.12 + mag0 * 0.20)) * uStarIntensity;
 
     vec3 color = galaxyLight + stellarLight;
-    float alpha = clamp(nebula * 0.56 + star * 0.78 + brightStar, 0.0, 1.0) * uVisibility;
+    float starAlpha = backgroundStars * 0.68 + mag4 * 0.35 + mag3 * 0.52 + mag2 * 0.72 + mag1 + mag0;
+    float alpha = clamp(nebula * 0.58 + starAlpha, 0.0, 1.0) * uVisibility;
     color *= uVisibility;
     gl_FragColor = vec4(color, alpha);
   }

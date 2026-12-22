@@ -36,9 +36,9 @@ test("selection, transform gizmo and property inspector are connected", async ()
   assert.match(bootstrap, /raycaster\.intersectObjects\(objects, false\)/);
   assert.match(bootstrap, /ui\.selectObject\(hit\?\.object \?\? null\)/);
   assert.match(controller, /this\.editor\.transform\.attach\(object\)/);
-  assert.match(source, /setMode\(mode\)/);
-  assert.match(source, /data-transform/);
-  assert.match(source, /applyObjectTransform/);
+  assert.match(controller, /setMode\(mode\)/);
+  assert.match(controller, /data-transform/);
+  assert.match(controller, /applyObjectTransform/);
 });
 
 test("the inspector does not include atmosphere promo cards or water showcase controls", async () => {

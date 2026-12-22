@@ -55,19 +55,19 @@ controls.maxPolarAngle = Math.PI * 0.495;
 const grid = new Group();
 grid.name = 'Entity.Editor.Grid';
 
-const minorGrid = new GridHelper(600, 600, 0x69bdd6, 0x40566d);
+const minorGrid = new GridHelper(600, 600, 0x7bbad2, 0x506d84);
 minorGrid.name = 'Minor Grid · 1m';
 minorGrid.position.y = -0.012;
 minorGrid.material.transparent = true;
-minorGrid.material.opacity = 0.13;
+minorGrid.material.opacity = 0.22;
 minorGrid.material.depthWrite = false;
 minorGrid.material.toneMapped = false;
 
-const majorGrid = new GridHelper(600, 60, 0x83d7ed, 0x56718b);
+const majorGrid = new GridHelper(600, 60, 0x8be0f1, 0x67869e);
 majorGrid.name = 'Major Grid · 10m';
 majorGrid.position.y = -0.006;
 majorGrid.material.transparent = true;
-majorGrid.material.opacity = 0.31;
+majorGrid.material.opacity = 0.48;
 majorGrid.material.depthWrite = false;
 majorGrid.material.toneMapped = false;
 

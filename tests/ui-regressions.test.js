@@ -35,7 +35,8 @@ test("the editor exposes real creation and transform tools", async () => {
   assert.match(html, /data-tool="rotate"/);
   assert.match(html, /data-tool="scale"/);
   assert.match(controller, /this\.editor\.transform\.attach\(object\)/);
-  assert.match(controller, /this\.raycaster\.intersectObjects\(this\.editor\.objects, false\)/);
+  assert.match(source, /raycaster\.intersectObjects\(objects, false\)/);
+  assert.match(source, /ui\.selectObject\(hit\?\.object \?\? null\)/);
   assert.match(source, /new TransformControls\(engine\.camera, canvas\)/);
 });
 

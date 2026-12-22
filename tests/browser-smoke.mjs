@@ -143,7 +143,7 @@ try {
   assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), true);
   await page.waitForFunction(() => {
     const canvas = document.querySelector("#viewport");
-    return canvas && canvas.width >= window.innerWidth - 4 && canvas.height >= window.innerHeight - 4;
+    return canvas && canvas.width >= window.innerHeight - 4 && canvas.height >= window.innerWidth - 4;
   }, null, { timeout: 5_000 });
   const portraitSceneTransform = await page.locator(".workspace").evaluate((node) => getComputedStyle(node).transform);
   assert.notEqual(portraitSceneTransform, "none", "portrait mobile SCENE must rotate into landscape orientation");
@@ -206,8 +206,8 @@ try {
   }, null, { timeout: 5_000 });
   await page.waitForTimeout(120);
   const mobileSceneViewport = await page.locator("#viewport").boundingBox();
-  assert.ok(mobileSceneViewport && mobileSceneViewport.width >= 380 && mobileSceneViewport.height >= 820,
-    `mobile SCENE canvas must fill the screen: ${JSON.stringify(mobileSceneViewport)}`);
+  assert.ok(mobileSceneViewport && mobileSceneViewport.width >= 820 && mobileSceneViewport.height >= 380,
+    `portrait mobile SCENE must render in landscape dimensions: ${JSON.stringify(mobileSceneViewport)}`);
   await page.screenshot({ path: `${screenshotDir}/mobile-scene-mode.png`, animations: "disabled" });
   await page.locator("#scene-settings-toggle").click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#inspector-panel")).visibility === "visible",

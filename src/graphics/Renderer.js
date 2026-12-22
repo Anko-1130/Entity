@@ -33,12 +33,23 @@ export class GraphicsPipeline {
     if (!context.getExtension('EXT_color_buffer_float')) {
       throw new Error('EXT_color_buffer_float is required for the HDR linear render pipeline on this device.');
     }
+    const debugInfo = context.getExtension('WEBGL_debug_renderer_info');
+    const gpuRenderer = debugInfo
+      ? String(context.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL))
+      : String(context.getParameter(context.RENDERER));
+    this.isSoftwareRenderer = /swiftshader|llvmpipe|software renderer/i.test(gpuRenderer);
+    this.maxTextureSize = context.getParameter(context.MAX_TEXTURE_SIZE);
 
     this.scene = scene;
     this.camera = camera;
+    this.canvas = canvas;
+    const viewportWidth = Math.max(1, canvas.clientWidth || window.innerWidth);
+    const viewportHeight = Math.max(1, canvas.clientHeight || window.innerHeight);
+    this.isCompactViewport = window.innerWidth <= 900 || viewportWidth <= 720 || this.isSoftwareRenderer || this.maxTextureSize < 4096;
+    this.pixelRatioCap = this.isCompactViewport ? 1.0 : 1.65;
     this.renderer = new WebGLRenderer({ canvas, context, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.25 : 1.65));
-    this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
+    this.renderer.setSize(viewportWidth, viewportHeight, false);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.renderer.outputColorSpace = SRGBColorSpace;
@@ -50,21 +61,21 @@ export class GraphicsPipeline {
     this.csm = new CSM({
       camera,
       parent: scene,
-      cascades: 4,
-      maxFar: 260,
+      cascades: this.isCompactViewport ? 2 : 4,
+      maxFar: this.isCompactViewport ? 170 : 260,
       mode: 'practical',
-      shadowMapSize: shadowSize,
+      shadowMapSize: this.isCompactViewport ? Math.min(shadowSize, 1024) : shadowSize,
       shadowBias: 0.000015,
       lightDirection: initialSunDirection.clone().negate(),
       lightIntensity: 2.35,
       lightNear: 1,
-      lightFar: 900,
+      lightFar: this.isCompactViewport ? 650 : 900,
       lightMargin: 160,
     });
     this.csm.fade = true;
     this._trackedMaterials = new WeakSet();
 
-    const size = new Vector2(window.innerWidth, window.innerHeight);
+    const size = new Vector2(viewportWidth, viewportHeight);
     const hdrTarget = new WebGLRenderTarget(size.x, size.y, {
       type: HalfFloatType,
       minFilter: LinearFilter,
@@ -84,7 +95,7 @@ export class GraphicsPipeline {
       distanceExponent: 1.18,
       thickness: 0.12,
       scale: 1.15,
-      samples: 16,
+      samples: this.isCompactViewport ? 8 : 16,
       screenSpaceRadius: true,
     });
     this.gtaoPass.updatePdMaterial({ lumaPhi: 8, depthPhi: 2.5, normalPhi: 3, radius: 8 });
@@ -100,6 +111,10 @@ export class GraphicsPipeline {
 
     this._resize = this.resize.bind(this);
     window.addEventListener('resize', this._resize, { passive: true });
+    this._resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => this.resize())
+      : null;
+    this._resizeObserver?.observe(canvas.parentElement ?? canvas);
     this._setupExistingMaterials();
   }
 
@@ -131,11 +146,13 @@ export class GraphicsPipeline {
   }
 
   resize() {
-    const width = Math.max(1, window.innerWidth);
-    const height = Math.max(1, window.innerHeight);
+    const width = Math.max(1, this.canvas.clientWidth || window.innerWidth);
+    const height = Math.max(1, this.canvas.clientHeight || window.innerHeight);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.25 : 1.65));
+    this.isCompactViewport = window.innerWidth <= 900 || width <= 720 || this.isSoftwareRenderer || this.maxTextureSize < 4096;
+    this.pixelRatioCap = this.isCompactViewport ? 1.0 : 1.65;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
     this.renderer.setSize(width, height, false);
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(width, height);
@@ -153,6 +170,7 @@ export class GraphicsPipeline {
 
   dispose() {
     window.removeEventListener('resize', this._resize);
+    this._resizeObserver?.disconnect();
     this.csm.remove();
     this.csm.dispose();
     this.gtaoPass.dispose();

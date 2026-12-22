@@ -3,174 +3,229 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#141518" />
+    <meta name="theme-color" content="#0b1018" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="ENTITY — A real-time world building and rendering studio." />
-    <title>ENTITY — World Studio</title>
+    <meta name="description" content="ENTITY — A real-time 3D game creation engine and world editor." />
+    <title>ENTITY — Game Engine</title>
   </head>
   <body>
-    <canvas id="viewport" aria-label="ENTITY 3D world. Drag to orbit and pinch to zoom."></canvas>
+    <div class="app-shell" id="app-shell">
+      <header class="appbar">
+        <div class="app-brand">
+          <span class="brand-name">ENTITY</span>
+          <span class="brand-divider"></span>
+          <span class="project-name">Untitled Project</span>
+        </div>
+        <nav class="main-menu" aria-label="メインメニュー">
+          <span>ファイル</span><span>編集</span><span>アセット</span><span>オブジェクト</span><span>ウィンドウ</span><span>ヘルプ</span>
+        </nav>
+        <div class="appbar-right">
+          <span class="runtime-indicator"><i></i> EDITOR</span>
+          <button class="app-icon-button mobile-panel-toggle" id="show-hierarchy" type="button" aria-label="シーン階層">≡</button>
+          <button class="app-icon-button mobile-panel-toggle" id="show-inspector" type="button" aria-label="インスペクター">☷</button>
+        </div>
+      </header>
 
-    <header class="topbar" id="topbar">
-      <div class="brand-cluster">
-        <div class="brand-stack">
-          <div class="brand-name">ENTITY</div>
-          <div class="brand-subtitle">WORLD EDITOR</div>
+      <div class="toolbar">
+        <div class="tool-group transform-tools" role="group" aria-label="変形ツール">
+          <button class="tool-button" data-tool="select" type="button" aria-pressed="false" title="選択 (Q)">↖<span>選択</span></button>
+          <button class="tool-button is-active" data-tool="translate" type="button" aria-pressed="true" title="移動 (W)">✣<span>移動</span></button>
+          <button class="tool-button" data-tool="rotate" type="button" aria-pressed="false" title="回転 (E)">↻<span>回転</span></button>
+          <button class="tool-button" data-tool="scale" type="button" aria-pressed="false" title="拡縮 (R)">⤢<span>拡縮</span></button>
         </div>
-        <div class="top-divider"></div>
-        <div class="performance" aria-live="off">
-          <span class="live-dot"></span>
-          <span id="hud-metrics">-- FPS <i>·</i> -- MS</span>
+        <span class="toolbar-separator"></span>
+        <div class="tool-group create-tools" role="group" aria-label="オブジェクト作成">
+          <span class="toolbar-caption">作成</span>
+          <button class="tool-button create-button" id="create-box" type="button" title="立方体を追加"><span class="tool-symbol">□</span><span>立方体</span></button>
+          <button class="tool-button create-button" id="create-sphere" type="button" title="球体を追加"><span class="tool-symbol">○</span><span>球体</span></button>
+          <button class="tool-button create-button" id="create-plane" type="button" title="平面を追加"><span class="tool-symbol">▱</span><span>平面</span></button>
         </div>
+        <span class="toolbar-spacer"></span>
+        <div class="tool-group viewport-tools">
+          <button class="tool-button compact" id="grid-toggle" type="button" aria-pressed="true" title="グリッド表示 (G)"><span class="grid-icon">▦</span><span>グリッド</span></button>
+          <button class="tool-button compact" id="camera-reset" type="button" title="視点をリセット">⟲<span>視点</span></button>
+        </div>
+        <span class="toolbar-separator"></span>
+        <div class="time-switch" role="group" aria-label="環境プリセット">
+          <button class="time-button" data-preset="day" type="button" aria-pressed="false">昼</button>
+          <button class="time-button is-active" data-preset="dusk" type="button" aria-pressed="true">夕方</button>
+          <button class="time-button" data-preset="night" type="button" aria-pressed="false">夜</button>
+        </div>
+        <button class="tool-button compact ui-toggle" id="toggle-ui" type="button" aria-pressed="false" title="パネルを隠す">◫<span>UI</span></button>
       </div>
 
-      <nav class="quickbar" aria-label="Quick controls">
-        <button class="quick-button" id="toggle-ui" type="button" aria-pressed="false" title="UIの表示を切り替え">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
-          <span>UI非表示</span>
-        </button>
-        <button class="quick-button is-active" id="grid-toggle" type="button" aria-label="グリッド線を非表示（G）" aria-pressed="true" title="グリッド線を非表示">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10.5h16M4 16h16M10.5 4v16M16 4v16"/></svg>
-          <span>GRID</span>
-        </button>
-        <button class="quick-button" id="camera-reset" type="button" title="カメラを初期位置に戻す">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10a7.5 7.5 0 1 1 .7 5.7"/><path d="M4 4.8v5.8h5.8"/></svg>
-          <span>視点リセット</span>
-        </button>
-        <div class="quick-divider"></div>
-        <div class="preset-switch" role="group" aria-label="時間帯">
-          <button type="button" class="preset-button" data-preset="day" aria-pressed="false">昼</button>
-          <button type="button" class="preset-button is-active" data-preset="dusk" aria-pressed="true">夕方</button>
-          <button type="button" class="preset-button" data-preset="night" aria-pressed="false">夜</button>
-        </div>
-      </nav>
-    </header>
-
-    <aside class="inspector" id="inspector" aria-label="環境インスペクター">
-      <div class="sheet-handle" id="sheet-handle" role="button" tabindex="0" aria-controls="inspector-scroll" aria-label="設定パネルを開閉" aria-expanded="false">
-        <span class="sheet-grab" aria-hidden="true"></span><span class="handle-label">環境コントロール</span>
-      </div>
-      <div class="inspector-head">
-        <div>
-          <div class="eyebrow">ENVIRONMENT / SKY</div>
-          <h1>環境インスペクター</h1>
-        </div>
-        <button class="icon-button inspector-close" id="inspector-close" type="button" aria-label="設定パネルを閉じる" title="閉じる">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-        </button>
-      </div>
-
-      <div class="inspector-scroll" id="inspector-scroll">
-        <section class="preset-card" aria-label="現在の時間帯">
-          <div class="preset-card-copy">
-            <span class="eyebrow">CURRENT ATMOSPHERE</span>
-            <strong id="preset-name">Ember Twilight</strong>
-            <span id="preset-description">暖かな地平線から藍色へ移ろう、立体的な薄明。</span>
+      <main class="workspace">
+        <aside class="scene-panel dock-panel" id="scene-panel" aria-label="シーン階層">
+          <div class="panel-heading">
+            <div><span class="panel-kicker">WORLD</span><h2>シーン階層</h2></div>
+            <button class="panel-icon-button" id="scene-create" type="button" title="立方体を追加">＋</button>
           </div>
-          <div class="sun-orbit" aria-hidden="true"><span></span></div>
+          <div class="scene-toolbar">
+            <span>シーン</span>
+            <span class="scene-count" id="scene-count">2</span>
+          </div>
+          <div class="scene-tree" id="scene-tree">
+            <button class="tree-row system-node is-selected" type="button" data-system-node="environment">
+              <span class="tree-chevron">⌄</span><span class="tree-icon environment-icon">◌</span><span>Environment</span><span class="tree-tag">SYSTEM</span>
+            </button>
+            <button class="tree-row system-node" type="button" data-system-node="camera">
+              <span class="tree-chevron">›</span><span class="tree-icon camera-icon">▣</span><span>Main Camera</span><span class="tree-tag">CAM</span>
+            </button>
+            <div class="tree-divider"></div>
+            <div class="tree-section-label">OBJECTS</div>
+            <div id="object-tree" class="object-tree">
+              <div class="tree-empty">オブジェクトはありません</div>
+            </div>
+          </div>
+          <div class="panel-bottom-note"><span class="status-dot"></span> シーンは空です。オブジェクトを作成できます。</div>
+        </aside>
+
+        <section class="viewport-workspace" aria-label="3Dビューポート">
+          <div class="viewport-host" id="viewport-host">
+            <canvas id="viewport" aria-label="3Dワールド編集ビューポート"></canvas>
+            <div class="viewport-topline">
+              <div class="viewport-mode"><span class="mode-live"></span><span>PERSPECTIVE</span><span class="mode-divider">/</span><span>LIT</span></div>
+              <div class="viewport-axis" aria-label="ワールド軸"><span class="axis-x">X</span><span class="axis-y">Y</span><span class="axis-z">Z</span></div>
+            </div>
+            <div class="viewport-bottomline">
+              <span>ORBIT <kbd>左ドラッグ</kbd></span><span>PAN <kbd>右ドラッグ</kbd></span><span>ZOOM <kbd>ホイール</kbd></span>
+            </div>
+            <div class="viewport-center-hint" id="viewport-empty-hint">
+              <span class="hint-crosshair">＋</span>
+              <span>オブジェクトを作成してワールドを構築</span>
+            </div>
+          </div>
         </section>
 
-        <details class="control-group" open>
-          <summary>
-            <span class="group-index">01</span>
-            <span class="group-title">大気・空</span>
-            <span class="group-meta">ATMOSPHERE</span>
-            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </summary>
-          <div class="group-content">
-            <div class="setting-row">
-              <div class="setting-label"><label for="sun-height">太陽の高さ</label><output id="sun-height-value">0.15</output></div>
-              <input id="sun-height" data-setting="sunHeight" type="range" min="-0.35" max="0.85" step="0.01" value="0.15" />
-              <div class="range-ends"><span>地平線下</span><span>天頂</span></div>
-            </div>
-            <div class="setting-row">
-              <div class="setting-label"><label for="cloud-amount">雲の量</label><output id="cloud-amount-value">47%</output></div>
-              <input id="cloud-amount" data-setting="clouds" type="range" min="0" max="1" step="0.01" value="0.47" />
-              <div class="range-ends"><span>澄み渡る</span><span>雲が多い</span></div>
-            </div>
-            <div class="setting-row">
-              <div class="setting-label"><label for="cloud-depth">雲の奥行き</label><output id="cloud-depth-value">1.20</output></div>
-              <input id="cloud-depth" data-setting="cloudDepth" type="range" min="0.35" max="2" step="0.01" value="1.2" />
-              <div class="range-ends"><span>薄く繊細</span><span>立体的</span></div>
-            </div>
-            <div class="setting-row">
-              <div class="setting-label"><label for="star-intensity">星の輝度</label><output id="star-intensity-value">100%</output></div>
-              <input id="star-intensity" data-setting="stars" type="range" min="0" max="2" step="0.01" value="1" />
-              <div class="range-ends"><span>控えめ</span><span>鮮明</span></div>
-            </div>
-            <div class="setting-row">
-              <div class="setting-label"><label for="galaxy-intensity">銀河・星雲の輝度</label><output id="galaxy-intensity-value">100%</output></div>
-              <input id="galaxy-intensity" data-setting="galaxy" type="range" min="0" max="2" step="0.01" value="1" />
-              <div class="range-ends"><span>控えめ</span><span>鮮明</span></div>
-            </div>
-            <div class="setting-row">
-              <div class="setting-label"><label for="fog-density">大気遠近の密度</label><output id="fog-density-value">0.00105</output></div>
-              <input id="fog-density" data-setting="fog" type="range" min="0" max="0.0008" step="0.00001" value="0.00016" />
-              <div class="range-ends"><span>クリア</span><span>遠景を霞ませる</span></div>
-            </div>
+        <aside class="inspector-panel dock-panel" id="inspector-panel" aria-label="インスペクター">
+          <div class="panel-heading inspector-heading">
+            <div><span class="panel-kicker">PROPERTIES</span><h2>インスペクター</h2></div>
+            <button class="panel-icon-button" id="inspector-close-mobile" type="button" aria-label="閉じる">×</button>
           </div>
-        </details>
-
-        <details class="control-group">
-          <summary>
-            <span class="group-index">02</span>
-            <span class="group-title">ライティング</span>
-            <span class="group-meta">LIGHT & COLOR</span>
-            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </summary>
-          <div class="group-content">
-            <div class="setting-row">
-              <div class="setting-label"><label for="gi-intensity">間接照明 GI</label><output id="gi-intensity-value">100%</output></div>
-              <input id="gi-intensity" data-setting="gi" type="range" min="0" max="2" step="0.01" value="1" />
-              <div class="range-ends"><span>控えめ</span><span>豊かな反射光</span></div>
-            </div>
-            <div class="setting-row">
-              <div class="setting-label"><label for="exposure">露出</label><output id="exposure-value">1.18</output></div>
-              <input id="exposure" data-setting="exposure" type="range" min="0.55" max="1.8" step="0.01" value="1.18" />
-              <div class="range-ends"><span>暗く</span><span>明るく</span></div>
-            </div>
+          <div class="inspector-tabs" role="tablist" aria-label="プロパティの種類">
+            <button class="inspector-tab" data-inspector-tab="object" type="button" role="tab" aria-selected="false">オブジェクト</button>
+            <button class="inspector-tab is-active" data-inspector-tab="environment" type="button" role="tab" aria-selected="true">環境</button>
+            <button class="inspector-tab" data-inspector-tab="render" type="button" role="tab" aria-selected="false">描画</button>
           </div>
-        </details>
+          <div class="inspector-scroll" id="inspector-scroll">
+            <section class="inspector-view" id="object-view" hidden>
+              <div class="selection-empty" id="selection-empty">
+                <span class="empty-object-icon">◇</span>
+                <strong>オブジェクト未選択</strong>
+                <span>シーン階層またはビューポートから選択してください。</span>
+              </div>
+              <div id="object-properties" hidden>
+                <div class="object-title-row">
+                  <span class="object-type-icon" id="selected-type-icon">□</span>
+                  <input id="object-name" class="object-name-input" type="text" value="" aria-label="オブジェクト名" />
+                  <span class="enabled-indicator"></span>
+                </div>
+                <section class="property-group" open>
+                  <div class="property-heading"><span>TRANSFORM</span><span>⌄</span></div>
+                  <div class="vector-field"><label>位置</label><div class="vector-inputs"><label>X<input type="number" step="0.1" data-transform="position.x" /></label><label>Y<input type="number" step="0.1" data-transform="position.y" /></label><label>Z<input type="number" step="0.1" data-transform="position.z" /></label></div></div>
+                  <div class="vector-field"><label>回転</label><div class="vector-inputs"><label>X<input type="number" step="1" data-transform="rotation.x" /></label><label>Y<input type="number" step="1" data-transform="rotation.y" /></label><label>Z<input type="number" step="1" data-transform="rotation.z" /></label></div></div>
+                  <div class="vector-field"><label>スケール</label><div class="vector-inputs"><label>X<input type="number" step="0.1" data-transform="scale.x" /></label><label>Y<input type="number" step="0.1" data-transform="scale.y" /></label><label>Z<input type="number" step="0.1" data-transform="scale.z" /></label></div></div>
+                </section>
+                <section class="property-group">
+                  <div class="property-heading"><span>MATERIAL</span><span>⌄</span></div>
+                  <div class="property-row"><label for="object-color">ベースカラー</label><input id="object-color" type="color" value="#7896ae" /></div>
+                  <div class="property-row"><label for="object-roughness">ラフネス</label><input id="object-roughness" type="range" min="0" max="1" step="0.01" value="0.55" /></div>
+                </section>
+              </div>
+            </section>
 
-        <details class="control-group">
-          <summary>
-            <span class="group-index">03</span>
-            <span class="group-title">レンダリング</span>
-            <span class="group-meta">POST FX</span>
-            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </summary>
-          <div class="group-content">
-            <div class="setting-row">
-              <div class="setting-label"><label for="bloom-strength">ブルーム</label><output id="bloom-strength-value">0.40</output></div>
-              <input id="bloom-strength" data-setting="bloom" type="range" min="0" max="1.2" step="0.01" value="0.4" />
-              <div class="range-ends"><span>繊細</span><span>輝きを強調</span></div>
-            </div>
-            <button class="subtle-action" id="refresh-gi" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.7 9a7 7 0 0 1 11.8-2L20 12M4 12l2.5 5a7 7 0 0 0 11.8-2"/></svg>
-              GIプローブを更新
-              <span class="action-trailing">↗</span>
-            </button>
+            <section class="inspector-view is-visible" id="environment-view">
+              <div class="property-group">
+                <div class="property-heading"><span>TIME OF DAY</span><span>ENV</span></div>
+                <div class="environment-presets">
+                  <button class="environment-preset" data-preset="day" type="button" aria-pressed="false"><span class="preset-swatch day-swatch"></span><span>昼</span></button>
+                  <button class="environment-preset is-active" data-preset="dusk" type="button" aria-pressed="true"><span class="preset-swatch dusk-swatch"></span><span>夕方</span></button>
+                  <button class="environment-preset" data-preset="night" type="button" aria-pressed="false"><span class="preset-swatch night-swatch"></span><span>夜</span></button>
+                </div>
+              </div>
+              <div class="property-group">
+                <div class="property-heading"><span>ATMOSPHERE</span><span>01</span></div>
+                <div class="setting-row">
+                  <div class="setting-label"><label for="sun-height">太陽高度</label><output id="sun-height-value">0.08</output></div>
+                  <input id="sun-height" data-setting="sunHeight" type="range" min="-0.35" max="0.85" step="0.01" value="0.08" />
+                  <div class="range-ends"><span>地平線下</span><span>天頂</span></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-label"><label for="cloud-amount">雲量</label><output id="cloud-amount-value">2.5%</output></div>
+                  <input id="cloud-amount" data-setting="clouds" type="range" min="0" max="1" step="0.005" value="0.025" />
+                  <div class="range-ends"><span>快晴</span><span>曇天</span></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-label"><label for="cloud-depth">雲の立体感</label><output id="cloud-depth-value">1.05</output></div>
+                  <input id="cloud-depth" data-setting="cloudDepth" type="range" min="0.35" max="2" step="0.01" value="1.05" />
+                </div>
+                <div class="setting-row">
+                  <div class="setting-label"><label for="fog-density">大気遠近</label><output id="fog-density-value">0.00016</output></div>
+                  <input id="fog-density" data-setting="fog" type="range" min="0" max="0.0008" step="0.00001" value="0.00016" />
+                </div>
+              </div>
+              <div class="property-group">
+                <div class="property-heading"><span>CELESTIAL</span><span>02</span></div>
+                <div class="setting-row">
+                  <div class="setting-label"><label for="star-intensity">星の輝度</label><output id="star-intensity-value">100%</output></div>
+                  <input id="star-intensity" data-setting="stars" type="range" min="0" max="2" step="0.01" value="1" />
+                </div>
+                <div class="setting-row">
+                  <div class="setting-label"><label for="galaxy-intensity">銀河・星雲</label><output id="galaxy-intensity-value">100%</output></div>
+                  <input id="galaxy-intensity" data-setting="galaxy" type="range" min="0" max="2" step="0.01" value="1" />
+                </div>
+              </div>
+            </section>
+
+            <section class="inspector-view" id="render-view" hidden>
+              <div class="property-group">
+                <div class="property-heading"><span>GLOBAL ILLUMINATION</span><span>01</span></div>
+                <div class="setting-row"><div class="setting-label"><label for="gi-intensity">間接照明 GI</label><output id="gi-intensity-value">100%</output></div><input id="gi-intensity" data-setting="gi" type="range" min="0" max="2" step="0.01" value="1" /></div>
+                <button class="action-button" id="refresh-gi" type="button">GIプローブを更新</button>
+              </div>
+              <div class="property-group">
+                <div class="property-heading"><span>COLOR MANAGEMENT</span><span>02</span></div>
+                <div class="setting-row"><div class="setting-label"><label for="exposure">露出</label><output id="exposure-value">0.98</output></div><input id="exposure" data-setting="exposure" type="range" min="0.55" max="1.6" step="0.01" value="0.98" /></div>
+                <div class="setting-row"><div class="setting-label"><label for="bloom-strength">ブルーム</label><output id="bloom-strength-value">0.12</output></div><input id="bloom-strength" data-setting="bloom" type="range" min="0" max="0.5" step="0.01" value="0.12" /></div>
+              </div>
+            </section>
           </div>
-        </details>
-      </div>
+          <div class="panel-status"><span class="status-dot"></span><span id="gi-status">GI INITIALIZING</span><span class="engine-version">ENTITY</span></div>
+        </aside>
+      </main>
 
-      <div class="inspector-foot" id="inspector-foot">
-        <span class="status-pip"></span>
-        <span id="gi-status">GI FIELD · INITIALIZING</span>
-        <span class="foot-version">R187</span>
-      </div>
-    </aside>
+      <section class="asset-dock" id="asset-dock" aria-label="プロジェクトとコンソール">
+        <div class="asset-header">
+          <div class="asset-tabs" role="tablist">
+            <button class="asset-tab is-active" data-asset-tab="project" type="button" aria-selected="true">プロジェクト</button>
+            <button class="asset-tab" data-asset-tab="console" type="button" aria-selected="false">コンソール <span id="console-error-count">0</span></button>
+          </div>
+          <div class="asset-tools">
+            <span id="asset-location">Assets /</span>
+            <button class="panel-icon-button" id="asset-dock-toggle" type="button" aria-label="アセットパネルを折りたたむ">⌄</button>
+          </div>
+        </div>
+        <div class="asset-content" id="project-content">
+          <div class="asset-folder"><span>▰</span><span>Assets</span></div>
+          <div class="asset-empty">
+            <span class="asset-empty-icon">◇</span>
+            <strong>アセットがありません</strong>
+            <span>モデル、テクスチャ、マテリアルを追加すると、ここに表示されます。</span>
+          </div>
+        </div>
+        <div class="asset-content console-content" id="console-content" hidden>
+          <div class="console-line console-info"><span>INFO</span><span>ENTITY editor initialized.</span></div>
+          <div class="console-line console-info"><span>INFO</span><span>WebGL2 renderer ready.</span></div>
+        </div>
+      </section>
 
-    <div class="viewport-hint" id="viewport-hint">
-      <span class="hint-key">ORBIT</span> 回転
-      <span class="hint-separator">·</span>
-      <span class="hint-key">PAN</span> 平行移動
-      <span class="hint-separator">·</span>
-      <span class="hint-key">G</span> グリッド
+      <footer class="statusbar">
+        <div class="status-left"><span class="status-dot"></span><span>READY</span><span class="status-divider"></span><span id="scene-status">Scene · 0 objects</span></div>
+        <div class="status-right"><span id="hud-metrics">-- FPS · -- MS</span><span class="status-divider"></span><span>WEBGL 2</span></div>
+      </footer>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

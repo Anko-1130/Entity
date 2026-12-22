@@ -16,11 +16,11 @@ const shader = {
     uBaseHeight: { value: 0.0 },
     uTime: { value: 0 },
     uEnabled: { value: 1 },
-    uCloudCoverage: { value: 0.47 },
+    uCloudCoverage: { value: 0.025 },
     uCloudTime: { value: 0 },
     uCloudInnerRadius: { value: 1404 },
     uCloudOuterRadius: { value: 1620 },
-    uCloudDensity: { value: 0.014 },
+    uCloudDensity: { value: 0.00055 },
     uCloudSteps: { value: 10 },
   },
   vertexShader: /* glsl */`
@@ -165,12 +165,12 @@ const shader = {
             max(uCloudOuterRadius - uCloudInnerRadius, 1.0), 0.0, 1.0);
           float verticalProfile = smoothstep(0.015, 0.18, shellHeight) *
             (1.0 - smoothstep(0.76, 0.99, shellHeight));
-          vec3 noiseP = worldP * 0.014 + drift;
+          vec3 noiseP = worldP * 0.046 + drift;
           float broad = cloudNoise3(noiseP);
-          float detail = cloudNoise3(noiseP * 2.7 + vec3(4.1, 1.7, 8.3));
-          float erosion = cloudNoise3(noiseP * 5.2 - drift * 1.4);
+          float detail = cloudNoise3(noiseP * 2.8 + vec3(4.1, 1.7, 8.3));
+          float erosion = cloudNoise3(noiseP * 5.4 - drift * 1.4);
           float field = broad * 0.68 + detail * 0.24 + erosion * 0.08;
-          float threshold = 0.62 - uCloudCoverage * 0.25;
+          float threshold = 0.78 - uCloudCoverage * 0.18;
           float shape = smoothstep(threshold, threshold + 0.20, field) * verticalProfile;
           float density = shape * uCloudDensity;
           float sampleOptical = density * cloudStep;
@@ -186,7 +186,7 @@ const shader = {
             float lightField = cloudNoise3(lightNoiseP) * 0.76 +
               cloudNoise3(lightNoiseP * 2.1 + vec3(2.0, 5.0, 1.0)) * 0.24;
             float lightShape = smoothstep(threshold, threshold + 0.18, lightField);
-            sunOpticalDepth += lightShape * uCloudDensity * 34.0;
+            sunOpticalDepth += lightShape * uCloudDensity * 22.0;
           }
           float sunTransmittance = exp(-sunOpticalDepth);
           float silverLining = pow(max(dot(-rayDir, sunDir), 0.0), 5.0);
@@ -233,7 +233,7 @@ export class VolumetricFogPass {
     u.uHeightFalloff.value = this.heightFalloff;
     u.uEnabled.value = this.enabled ? 1 : 0;
     if (atmosphere) {
-      u.uCloudCoverage.value = atmosphere.cloudCoverage ?? 0.47;
+      u.uCloudCoverage.value = atmosphere.cloudCoverage ?? 0.025;
       u.uCloudTime.value = atmosphere.time;
       u.uCloudInnerRadius.value = atmosphere.radius * 0.78;
       u.uCloudOuterRadius.value = atmosphere.radius * 0.90;

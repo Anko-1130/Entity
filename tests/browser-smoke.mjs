@@ -39,16 +39,20 @@ try {
     ],
   });
 
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 1024, height: 720 }, deviceScaleFactor: 1 });
   const pageErrors = [];
   const consoleErrors = [];
+  const browserEvents = [];
+  browser.on("disconnected", () => browserEvents.push("browser-disconnected"));
   page.on("pageerror", (error) => pageErrors.push(error.stack ?? error.message));
+  page.on("crash", () => browserEvents.push("page-crashed"));
+  page.on("webglcontextlost", () => browserEvents.push("webgl-context-lost"));
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
 
   const response = await page.goto(baseURL, { waitUntil: "networkidle" });
-  assert.equal(response?.status(), 200, "production preview must respond with HTTP 200");
+  assert.equal(response?.status(), 200);
   await mkdir(screenshotDir, { recursive: true });
   await page.waitForFunction(() => {
     const metrics = document.querySelector("#hud-metrics")?.textContent ?? "";
@@ -57,67 +61,94 @@ try {
 
   const gpu = await page.locator("#viewport").evaluate((canvas) => {
     const gl = canvas.getContext("webgl2");
+    const parent = canvas.parentElement;
     return {
       webgl2: Boolean(gl),
       version: gl?.getParameter(gl.VERSION) ?? null,
       width: canvas.width,
       height: canvas.height,
+      parentWidth: Math.round(parent?.clientWidth ?? 0),
+      parentHeight: Math.round(parent?.clientHeight ?? 0),
     };
   });
-  assert.ok(gpu.webgl2, "the engine must create a WebGL 2 context");
-  assert.ok(gpu.width > 0 && gpu.height > 0, "the render canvas must have a non-zero drawing buffer");
-  assert.ok(gpu.version, "WebGL 2 must report a context version");
-  assert.equal(await page.locator(".fatal-error").count(), 0, "startup fallback must not be visible");
-  await page.screenshot({ path: `${screenshotDir}/mobile-dusk.png`, animations: "disabled" });
+  assert.ok(gpu.webgl2, "WebGL2 context must be created");
+  assert.ok(gpu.width > 0 && gpu.height > 0, "viewport drawing buffer must be non-zero");
+  assert.ok(gpu.version);
+  assert.ok(Math.abs(gpu.width - gpu.parentWidth) <= 4, "renderer width must follow the center viewport, not the full browser window");
+  assert.ok(Math.abs(gpu.height - gpu.parentHeight) <= 4, "renderer height must follow the center viewport, not the full browser window");
 
-  await page.locator('[data-preset="night"]').click();
-  await page.waitForTimeout(350);
-  await page.screenshot({ path: `${screenshotDir}/mobile-night.png`, animations: "disabled" });
-  assert.equal(await page.locator('[data-preset="night"]').getAttribute("aria-pressed"), "true");
-  await page.locator('[data-preset="day"]').click();
-  assert.equal(await page.locator('[data-preset="day"]').getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator("#scene-panel").isVisible(), true);
+  assert.equal(await page.locator("#inspector-panel").isVisible(), true);
+  assert.equal(await page.locator("#asset-dock").isVisible(), true);
+  assert.equal(await page.getByText("CURRENT ATMOSPHERE").count(), 0);
+  assert.equal(await page.getByText("Ember Twilight").count(), 0);
+  assert.equal(await page.locator("#cloud-amount").inputValue(), "0.025");
+  await page.screenshot({ path: `${screenshotDir}/desktop-editor-dusk.png`, animations: "disabled" });
 
-  const topbar = await page.locator("#topbar").boundingBox();
-  const brand = await page.locator(".brand-cluster").boundingBox();
-  const quickbar = await page.locator(".quickbar").boundingBox();
-  assert.ok(topbar && brand && quickbar, "mobile editor HUD must be visible");
-  assert.ok(brand.x >= 0 && brand.x + brand.width <= 390, "brand metrics must fit within the mobile viewport");
-  assert.ok(quickbar.x >= 0 && quickbar.x + quickbar.width <= 390, "quick controls must fit within the mobile viewport");
-  assert.ok(brand.x + brand.width <= quickbar.x + 8, "mobile HUD groups must not overlap");
-  assert.ok(await page.locator(".brand-glyph").count() === 0, "decorative E brand glyph must be absent");
-  assert.ok(await page.locator(".brand-name").innerText() === "ENTITY", "wordmark must remain visible");
-  assert.ok(await page.locator("#inspector").isVisible(), "collapsed mobile control sheet must remain visible");
-  assert.equal(await page.locator("#water-reflection").count(), 0, "the editor must not expose showcase water controls");
+  await page.locator('[data-preset="night"]').first().click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('[data-preset="night"]').first().getAttribute("aria-pressed"), "true");
+  await page.screenshot({ path: `${screenshotDir}/desktop-editor-night.png`, animations: "disabled" });
 
-  const gridToggle = page.locator("#grid-toggle");
-  assert.equal(await gridToggle.getAttribute("aria-pressed"), "true", "construction grid must start enabled");
-  await gridToggle.click();
-  assert.equal(await gridToggle.getAttribute("aria-pressed"), "false", "grid button must disable the construction grid");
+  await page.locator("#create-box").click();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator("#object-tree .tree-object").count(), 1, "box creation must add an object to the hierarchy");
+  assert.equal(await page.locator("#object-view").isVisible(), true, "creating an object must open its inspector");
+  assert.equal(await page.locator("#object-properties").isVisible(), true);
+  await page.screenshot({ path: `${screenshotDir}/desktop-editor-created-cube.png`, animations: "disabled" });
+  const objectInspector = await page.locator("#object-properties").evaluate((node) => ({
+    hidden: node.hidden,
+    objectViewHidden: node.closest("#object-view")?.hidden ?? true,
+    nameInput: node.querySelector("#object-name")?.value ?? null,
+    html: node.innerHTML.slice(0, 500),
+  }));
+  assert.equal(objectInspector.objectViewHidden, false, JSON.stringify(objectInspector));
+  assert.ok(objectInspector.nameInput?.includes("Cube"), JSON.stringify(objectInspector));
+  await page.locator('[data-tool="rotate"]').click();
+  assert.equal(await page.locator('[data-tool="rotate"]').getAttribute("aria-pressed"), "true");
+  await page.locator("#create-sphere").click();
+  assert.equal(await page.locator("#object-tree .tree-object").count(), 2, "sphere creation must update the hierarchy");
+  await page.locator('[data-tool="translate"]').click();
+  assert.equal(await page.locator('[data-tool="translate"]').getAttribute("aria-pressed"), "true");
+
+  await page.locator("#grid-toggle").click();
+  assert.equal(await page.locator("#grid-toggle").getAttribute("aria-pressed"), "false");
   await page.keyboard.press("g");
-  assert.equal(await gridToggle.getAttribute("aria-pressed"), "true", "G must re-enable the construction grid");
-  await gridToggle.click();
-  assert.equal(await gridToggle.getAttribute("aria-pressed"), "false", "the grid remains independently switchable");
-  await gridToggle.click();
+  assert.equal(await page.locator("#grid-toggle").getAttribute("aria-pressed"), "true");
 
-  await page.locator("#sheet-handle").click();
-  assert.equal(await page.locator("#sheet-handle").getAttribute("aria-expanded"), "true");
-  assert.equal(await page.locator("#inspector-scroll").evaluate((element) => element.inert), false,
-    "opening the bottom sheet must re-enable its controls");
-  assert.ok(await page.locator("#cloud-amount").isVisible(), "mobile range controls must be reachable");
-  await page.locator("#inspector-close").click();
-  assert.equal(await page.locator("#sheet-handle").getAttribute("aria-expanded"), "false");
-  assert.equal(await page.locator("#inspector-scroll").evaluate((element) => element.inert), true,
-    "closing the bottom sheet must inert hidden controls");
+  await page.locator("#asset-dock-toggle").click();
+  assert.equal(await page.locator("#asset-dock").evaluate((node) => node.classList.contains("is-expanded")), true);
+  await page.screenshot({ path: `${screenshotDir}/desktop-editor-with-objects.png`, animations: "disabled" });
 
-  assert.deepEqual(pageErrors, [], "the page must not throw uncaught JavaScript errors");
-  assert.deepEqual(consoleErrors, [], "the page must not emit browser console errors");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(500);
+  assert.ok(await page.locator("#viewport").isVisible());
+  assert.ok(await page.locator(".appbar").boundingBox());
+  await page.locator("#show-inspector").click();
+  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
+  await page.locator("#inspector-close-mobile").click();
+  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), false);
+  await page.locator("#show-hierarchy").click();
+  assert.equal(await page.locator("#scene-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
+  await page.screenshot({ path: `${screenshotDir}/mobile-hierarchy-drawer.png`, animations: "disabled" });
+  await page.locator("#show-hierarchy").click();
+  await page.locator("#show-inspector").click();
+  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
+  await page.screenshot({ path: `${screenshotDir}/mobile-inspector-drawer.png`, animations: "disabled" });
+  await page.locator("#inspector-close-mobile").click();
+  await page.screenshot({ path: `${screenshotDir}/mobile-editor.png`, animations: "disabled" });
+
+  assert.deepEqual(pageErrors, [], "browser must not throw uncaught JavaScript errors");
+  assert.deepEqual(consoleErrors, [], "browser must not emit console errors");
   process.stdout.write(JSON.stringify({
     result: "PASS",
     webgl: gpu.version,
-    desktop: "startup + preset switching",
-    mobile: "HUD fit + grid button/G shortcut + bottom-sheet open/close + control interactivity",
+    viewport: { width: gpu.width, height: gpu.height },
+    desktop: "editor layout + environment presets + primitive creation + hierarchy + transform tools + grid + asset dock",
+    mobile: "viewport + hierarchy drawer + inspector drawer",
     pageErrors: pageErrors.length,
     consoleErrors: consoleErrors.length,
+    browserEvents,
   }, null, 2) + "\n");
 } finally {
   if (browser) await browser.close();

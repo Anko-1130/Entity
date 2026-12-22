@@ -13,11 +13,14 @@ import { EnvironmentLighting } from './graphics/EnvironmentLighting.js';
 
 export class Engine {
   constructor(canvas, { enableGI = true } = {}) {
+    this.canvas = canvas;
+    const viewportWidth = Math.max(1, canvas.clientWidth || window.innerWidth);
+    const viewportHeight = Math.max(1, canvas.clientHeight || window.innerHeight);
     this.scene = new Scene();
     this.scene.background = new Color(0x030611);
-    this.camera = new PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 2200);
-    this.camera.position.set(0, 8, 24);
-    this.camera.lookAt(0, 1.5, 0);
+    this.camera = new PerspectiveCamera(58, viewportWidth / viewportHeight, 0.1, 2200);
+    this.camera.position.set(0, 6, 17);
+    this.camera.lookAt(0, 0, 0);
     this.world = new World();
     this.world.addSystem(new TransformSyncSystem(), 0);
 
@@ -31,7 +34,18 @@ export class Engine {
     this.environmentLighting = new EnvironmentLighting(
       this.graphics.renderer, this.scene, this.atmosphere,
     );
-    this.gi = enableGI ? new DynamicIrradianceGrid(this.graphics.renderer, this.scene) : null;
+    const compactViewport = this.graphics.isCompactViewport;
+    this.gi = enableGI
+      ? new DynamicIrradianceGrid(this.graphics.renderer, this.scene, compactViewport ? {
+        center: [0, 3, 0],
+        size: [32, 12, 32],
+        resolution: [3, 1, 3],
+        cubemapSize: 16,
+        bounces: 0,
+        probeInterval: 0.12,
+        maxFrameTime: 1 / 24,
+      } : {})
+      : null;
     this.running = false;
     this.lastFrame = 0;
     this.elapsed = 0;

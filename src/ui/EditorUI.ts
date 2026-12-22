@@ -404,6 +404,7 @@ export class EditorUI {
     element<HTMLButtonElement>("grid-toggle").addEventListener("click", () => this.toggleGrid(), { signal });
     element<HTMLButtonElement>("scene-grid-toggle").addEventListener("click", () => this.toggleGrid(), { signal });
     element<HTMLButtonElement>("scene-mode-enter").addEventListener("click", () => this.setSceneMode(true), { signal });
+    element<HTMLButtonElement>("editor-home-scene").addEventListener("click", () => this.setSceneMode(true), { signal });
     element<HTMLButtonElement>("scene-settings-toggle").addEventListener("click", () => {
       this.setSceneSettingsOpen(!document.body.classList.contains("scene-settings-open"));
     }, { signal });

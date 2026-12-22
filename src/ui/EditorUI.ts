@@ -463,6 +463,10 @@ export class EditorUI {
     this.editor.transform.addEventListener("dragging-changed", (event) => {
       this.controls.enabled = !event.value;
     });
+    this.editor.transform.addEventListener("objectChange", () => {
+      this.updateObjectInspector();
+      this.renderObjectTree();
+    });
 
     window.addEventListener("keydown", (event) => {
       const target = event.target;

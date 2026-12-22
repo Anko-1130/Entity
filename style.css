@@ -351,3 +351,202 @@ body.panels-hidden .viewport-workspace { grid-column: 1; }
 .fatal-error-card { width: min(100%, 520px); padding: 28px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--panel); }
 .fatal-error-card h1 { margin: 0; font-size: 20px; }
 .fatal-error-detail { margin-top: 18px; white-space: pre-wrap; overflow-wrap: anywhere; color: #dce7f2; font: 11px/1.6 ui-monospace, monospace; }
+
+
+/* Immersive SCENE workspace: keep the world full-bleed and reveal tools only on demand. */
+.scene-mode-enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(121, 202, 228, .28);
+  border-radius: 6px;
+  color: #dff8ff;
+  background: linear-gradient(180deg, rgba(73, 151, 180, .18), rgba(35, 78, 101, .14));
+  font: 700 9px/1 ui-monospace, "SFMono-Regular", monospace;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.scene-mode-enter:hover {
+  border-color: rgba(133, 218, 246, .52);
+  background: rgba(82, 171, 202, .24);
+}
+.scene-mode-enter:active { transform: translateY(1px); }
+.scene-mode-enter-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #82d7f2;
+  box-shadow: 0 0 10px rgba(105, 211, 244, .65);
+}
+
+.scene-mode-hud {
+  display: none;
+  position: fixed;
+  z-index: 80;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  left: max(14px, env(safe-area-inset-left));
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.scene-mode-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(209, 230, 250, .16);
+  border-radius: 999px;
+  color: rgba(239, 247, 255, .82);
+  background: rgba(10, 17, 30, .28);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  font: 8px/1 ui-monospace, "SFMono-Regular", monospace;
+  letter-spacing: .2em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .35);
+}
+.scene-settings-toggle {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(221, 239, 255, .22);
+  border-radius: 50%;
+  color: rgba(245, 250, 255, .96);
+  background: rgba(12, 20, 34, .34);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  backdrop-filter: blur(20px) saturate(155%);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .22), inset 0 1px rgba(255,255,255,.10);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background .18s ease, border-color .18s ease, transform .2s ease;
+}
+.scene-settings-toggle:hover {
+  border-color: rgba(173, 230, 250, .46);
+  background: rgba(31, 61, 85, .56);
+}
+.scene-settings-toggle[aria-expanded="true"] { transform: rotate(180deg); }
+.scene-editor-return {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  color: #dcebf7;
+  background: rgba(255,255,255,.045);
+  font-size: 9px;
+  cursor: pointer;
+}
+.scene-editor-return:hover { background: rgba(255,255,255,.09); }
+
+body.scene-mode { overflow: hidden; background: #030711; }
+body.scene-mode .app-shell {
+  display: block;
+  position: fixed;
+  inset: 0;
+  background: transparent;
+}
+body.scene-mode .appbar,
+body.scene-mode .toolbar,
+body.scene-mode .scene-panel,
+body.scene-mode .asset-dock,
+body.scene-mode .statusbar { display: none !important; }
+body.scene-mode .workspace {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: #030711;
+}
+body.scene-mode .viewport-workspace,
+body.scene-mode .viewport-host {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+body.scene-mode .viewport-topline,
+body.scene-mode .viewport-bottomline,
+body.scene-mode .viewport-center-hint { display: none !important; }
+body.scene-mode .scene-mode-hud { display: flex; }
+body.scene-mode .inspector-panel {
+  position: fixed;
+  z-index: 70;
+  top: max(68px, calc(env(safe-area-inset-top) + 58px));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex !important;
+  width: min(390px, calc(100vw - 24px));
+  max-height: calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  border: 1px solid rgba(196, 220, 245, .18);
+  border-radius: 13px;
+  background: rgba(11, 18, 31, .76);
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  backdrop-filter: blur(26px) saturate(145%);
+  box-shadow: 0 22px 72px rgba(0, 0, 0, .34), inset 0 1px rgba(255,255,255,.055);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(calc(100% + 24px), 0, 0);
+  transition: transform .24s cubic-bezier(.2,.75,.2,1), opacity .18s ease, visibility .24s;
+}
+body.scene-mode.scene-settings-open .inspector-panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+}
+body.scene-mode .inspector-heading {
+  flex-basis: 60px;
+  min-height: 60px;
+  padding: 0 14px;
+  border-bottom-color: rgba(196, 220, 245, .12);
+}
+body.scene-mode .inspector-panel .panel-kicker { color: #90a9c4; }
+body.scene-mode .inspector-panel .panel-heading h2 { color: #f2f7fd; }
+body.scene-mode .scene-editor-return { display: inline-flex; margin-left: auto; }
+body.scene-mode .inspector-scroll { padding: 13px 12px 20px; }
+body.scene-mode .property-group {
+  border-color: rgba(196, 220, 245, .12);
+  background: rgba(255,255,255,.026);
+}
+body.scene-mode .panel-status {
+  border-top-color: rgba(196, 220, 245, .12);
+  color: #a8bed3;
+}
+body.scene-mode .inspector-panel .inspector-tab { font-size: 10px; }
+body.scene-mode .inspector-panel .setting-label label,
+body.scene-mode .inspector-panel .property-row label,
+body.scene-mode .inspector-panel .vector-field > label { font-size: 10px; }
+body.scene-mode .inspector-panel .setting-label output { font-size: 10px; }
+
+@media (max-width: 860px) {
+  .scene-mode-enter {
+    min-height: 29px;
+    padding: 0 9px;
+    font-size: 8px;
+    letter-spacing: .1em;
+  }
+  body.scene-mode .inspector-panel {
+    top: max(68px, calc(env(safe-area-inset-top) + 58px));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: min(360px, calc(100vw - 20px));
+    max-height: calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  body.scene-mode .inspector-heading { padding: 0 11px; }
+  .scene-settings-toggle { width: 44px; height: 44px; }
+}
+@media (max-width: 430px) {
+  .scene-mode-enter { min-width: 68px; padding: 0 7px; }
+  .scene-mode-label { min-height: 30px; }
+}

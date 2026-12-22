@@ -20,6 +20,7 @@
           <span>ファイル</span><span>編集</span><span>アセット</span><span>オブジェクト</span><span>ウィンドウ</span><span>ヘルプ</span>
         </nav>
         <div class="appbar-right">
+          <button class="scene-mode-enter" id="scene-mode-enter" type="button" aria-pressed="false"><span class="scene-mode-enter-dot"></span>SCENE</button>
           <span class="runtime-indicator"><i></i> EDITOR</span>
           <button class="app-icon-button mobile-panel-toggle" id="show-hierarchy" type="button" aria-label="シーン階層">≡</button>
           <button class="app-icon-button mobile-panel-toggle" id="show-inspector" type="button" aria-label="インスペクター">☷</button>
@@ -83,6 +84,10 @@
         <section class="viewport-workspace" aria-label="3Dビューポート">
           <div class="viewport-host" id="viewport-host">
             <canvas id="viewport" aria-label="3Dワールド編集ビューポート"></canvas>
+            <div class="scene-mode-hud" id="scene-mode-hud">
+              <span class="scene-mode-label">SCENE</span>
+              <button class="scene-settings-toggle" id="scene-settings-toggle" type="button" aria-label="設定を開く" aria-expanded="false">◀</button>
+            </div>
             <div class="viewport-topline">
               <div class="viewport-mode"><span class="mode-live"></span><span>PERSPECTIVE</span><span class="mode-divider">/</span><span>LIT</span></div>
               <div class="viewport-axis" aria-label="ワールド軸"><span class="axis-x">X</span><span class="axis-y">Y</span><span class="axis-z">Z</span></div>
@@ -100,6 +105,7 @@
         <aside class="inspector-panel dock-panel" id="inspector-panel" aria-label="インスペクター">
           <div class="panel-heading inspector-heading">
             <div><span class="panel-kicker">PROPERTIES</span><h2>インスペクター</h2></div>
+            <button class="scene-editor-return" id="scene-editor-return" type="button">エディターへ戻る</button>
             <button class="panel-icon-button" id="inspector-close-mobile" type="button" aria-label="閉じる">×</button>
           </div>
           <div class="inspector-tabs" role="tablist" aria-label="プロパティの種類">
@@ -151,8 +157,8 @@
                   <div class="range-ends"><span>地平線下</span><span>天頂</span></div>
                 </div>
                 <div class="setting-row">
-                  <div class="setting-label"><label for="cloud-amount">雲量</label><output id="cloud-amount-value">2.5%</output></div>
-                  <input id="cloud-amount" data-setting="clouds" type="range" min="0" max="1" step="0.005" value="0.025" />
+                  <div class="setting-label"><label for="cloud-amount">雲量</label><output id="cloud-amount-value">12%</output></div>
+                  <input id="cloud-amount" data-setting="clouds" type="range" min="0" max="1" step="0.005" value="0.12" />
                   <div class="range-ends"><span>快晴</span><span>曇天</span></div>
                 </div>
                 <div class="setting-row">

@@ -45,8 +45,8 @@ test("clouds start sparse and the sky fills below the horizon", async () => {
   const volume = await read("../src/graphics/VolumetricFogPass.js");
   assert.match(atmosphere, /clouds:0\.025/);
   assert.match(atmosphere, /clouds:0\.015/);
-  assert.match(volume, /uCloudDensity: \\{ value: 0\\.00055 \\}/);
-  assert.match(volume, /float threshold = 0\\.78 - uCloudCoverage \\* 0\\.18/);
+  assert.match(volume, /uCloudDensity: \{ value: 0\.00055 \}/);
+  assert.match(volume, /float threshold = 0\.78 - uCloudCoverage \* 0\.18/);
   assert.match(atmosphere, /Below the astronomical horizon there is no ground mesh/);
   assert.match(atmosphere, /clamp\(alpha, 0\.0, 0\.97\)/);
 });
@@ -56,7 +56,7 @@ test("night sky distributes stars across the sphere and renders a traversing gal
   assert.match(source, /vec3 galacticNormal = normalize\(vec3\(0\.0, 0\.96, -0\.29\)\)/);
   assert.match(source, /float galacticBand = exp/);
   assert.match(source, /vec3 cell = d \* 285\.0/);
-  assert.match(source, /float star = step\\(0\\.968, seed\\)/);
+  assert.match(source, /float star = step\(0\.968, seed\)/);
   assert.match(source, /uGalaxyIntensity/);
 });
 

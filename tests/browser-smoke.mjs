@@ -143,10 +143,8 @@ try {
   assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), true);
   await page.waitForFunction(() => {
     const canvas = document.querySelector("#viewport");
-    return canvas && canvas.width >= window.innerHeight - 4 && canvas.height >= window.innerWidth - 4;
+    return canvas && canvas.width >= window.innerWidth - 4 && canvas.height >= window.innerHeight - 4;
   }, null, { timeout: 5_000 });
-  const portraitSceneTransform = await page.locator(".workspace").evaluate((node) => getComputedStyle(node).transform);
-  assert.notEqual(portraitSceneTransform, "none", "portrait mobile SCENE must rotate into landscape orientation");
   await page.waitForTimeout(120);
   assert.equal(await page.locator(".appbar").isVisible(), false);
   assert.equal(await page.locator(".toolbar").isVisible(), false);

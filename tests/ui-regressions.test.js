@@ -43,8 +43,8 @@ test("the editor exposes real creation and transform tools", async () => {
 test("clouds start sparse and the sky fills below the horizon", async () => {
   const atmosphere = await read("../src/graphics/Atmosphere.js");
   const volume = await read("../src/graphics/VolumetricFogPass.js");
-  assert.match(atmosphere, /clouds:0\.08/);
-  assert.match(atmosphere, /clouds:0\.04/);
+  assert.match(atmosphere, /clouds:0\.025/);
+  assert.match(atmosphere, /clouds:0\.015/);
   assert.match(volume, /uCloudDensity: \{ value: 0\.0045 \}/);
   assert.match(volume, /float threshold = 0\.70 - uCloudCoverage \* 0\.22/);
   assert.match(atmosphere, /Below the astronomical horizon there is no ground mesh/);

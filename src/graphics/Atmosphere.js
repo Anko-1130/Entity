@@ -66,7 +66,7 @@ const STAR_FRAGMENT = /* glsl */`
 
     // A great-circle galactic plane is aligned with the editor's default view.
     // Its curved, turbulent band crosses the entire celestial sphere.
-    vec3 galacticNormal = normalize(vec3(0.0, 0.96, -0.29));
+    vec3 galacticNormal = normalize(vec3(0.55, -0.60, 0.58));
     float latitude = asin(clamp(dot(d, galacticNormal), -1.0, 1.0));
     float warp = 0.045 * sin(d.x * 4.3 + d.z * 2.1)
                + 0.018 * sin(d.x * 11.0 - d.y * 5.0);
@@ -105,16 +105,16 @@ const STAR_FRAGMENT = /* glsl */`
       hash31(cellId + 2.31),
       hash31(cellId + 3.79)
     ) - 0.5;
-    float starRadius = mix(0.085, 0.18, hash31(cellId + 11.3));
+    float starRadius = mix(0.16, 0.29, hash31(cellId + 11.3));
     float starDistance = length(local - jitter * 0.46);
     float starShape = 1.0 - smoothstep(starRadius * 0.58, starRadius, starDistance);
-    float star = step(0.960, seed) * starShape;
+    float star = step(0.944, seed) * starShape;
 
     float brightSeed = hash31(cellId + 91.7);
-    float brightStar = step(0.99935, brightSeed) * starShape;
+    float brightStar = step(0.99925, brightSeed) * starShape;
     float twinkle = 0.94 + 0.06 * sin(uTime * (0.8 + brightSeed * 2.1) + seed * 41.0);
     vec3 starTint = mix(vec3(0.56, 0.70, 1.0), vec3(1.0, 0.80, 0.62), brightSeed);
-    float stellarEnergy = (star * 0.78 + brightStar * 1.36) * twinkle * uStarIntensity;
+    float stellarEnergy = (star * 0.88 + brightStar * 1.48) * twinkle * uStarIntensity;
     vec3 stellarLight = starTint * stellarEnergy;
 
     // Very restrained diffraction on only the rare brighter stars.

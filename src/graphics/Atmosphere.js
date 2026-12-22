@@ -76,7 +76,7 @@ const STAR_FRAGMENT = /* glsl */`
     float clouds = fbm(d * 43.0 + vec3(5.2, 1.4, 8.1));
     float filaments = fbm(d * 91.0 - vec3(3.7, 8.2, 1.3));
     float structure = broad * 0.46 + clouds * 0.37 + filaments * 0.17;
-    float gas = smoothstep(0.34, 0.72, structure);
+    float gas = smoothstep(0.28, 0.62, structure);
     float dustNoise = fbm(d * 67.0 + vec3(9.1, 2.2, 6.4));
     float dustLanes = smoothstep(0.52, 0.76, dustNoise);
     float nebula = galacticBand * gas * (0.46 + 0.54 * clouds);
@@ -89,7 +89,7 @@ const STAR_FRAGMENT = /* glsl */`
     vec3 nebulaColor = mix(deepIndigo, violetGas, smoothstep(0.38, 0.72, clouds));
     nebulaColor = mix(nebulaColor, roseGas, smoothstep(0.48, 0.78, broad) * 0.48);
     nebulaColor = mix(nebulaColor, ionizedTeal, smoothstep(0.55, 0.82, filaments) * 0.42);
-    vec3 galaxyLight = nebulaColor * nebula * 0.52 * uGalaxyIntensity;
+    vec3 galaxyLight = nebulaColor * nebula * 0.92 * uGalaxyIntensity;
 
     // Deterministic direction-space cells keep stars evenly distributed over
     // the whole sky instead of clustering them only along the Milky Way.
@@ -102,16 +102,16 @@ const STAR_FRAGMENT = /* glsl */`
       hash31(cellId + 2.31),
       hash31(cellId + 3.79)
     ) - 0.5;
-    float starRadius = mix(0.055, 0.13, hash31(cellId + 11.3));
+    float starRadius = mix(0.075, 0.17, hash31(cellId + 11.3));
     float starDistance = length(local - jitter * 0.46);
     float starShape = 1.0 - smoothstep(starRadius * 0.58, starRadius, starDistance);
-    float star = step(0.987, seed) * starShape;
+    float star = step(0.972, seed) * starShape;
 
     float brightSeed = hash31(cellId + 91.7);
-    float brightStar = step(0.99972, brightSeed) * starShape;
+    float brightStar = step(0.99945, brightSeed) * starShape;
     float twinkle = 0.94 + 0.06 * sin(uTime * (0.8 + brightSeed * 2.1) + seed * 41.0);
     vec3 starTint = mix(vec3(0.56, 0.70, 1.0), vec3(1.0, 0.80, 0.62), brightSeed);
-    float stellarEnergy = (star * 0.48 + brightStar * 1.10) * twinkle * uStarIntensity;
+    float stellarEnergy = (star * 0.68 + brightStar * 1.28) * twinkle * uStarIntensity;
     vec3 stellarLight = starTint * stellarEnergy;
 
     // Very restrained diffraction on only the rare brighter stars.
@@ -148,7 +148,7 @@ const SKY_GRADE_FRAGMENT = /* glsl */`
     float daylight = smoothstep(0.08, 0.44, sunY);
     float night = 1.0 - smoothstep(-0.16, 0.10, sunY);
     float horizon = exp(-pow((d.y - 0.025) / 0.20, 2.0));
-    float upper = smoothstep(-0.04, 0.82, d.y);
+    float upper = smoothstep(-0.22, 0.82, d.y);
 
     vec3 zenithNight = vec3(0.006, 0.014, 0.050);
     vec3 zenithTwilight = vec3(0.035, 0.070, 0.19);
@@ -171,10 +171,21 @@ const SKY_GRADE_FRAGMENT = /* glsl */`
     vec3 color = mix(horizonColor, zenith, upper);
     float twilightBand = twilight * exp(-pow((d.y - 0.15) / 0.30, 2.0));
     color += vec3(0.12, 0.065, 0.16) * twilightBand * 0.18;
-    float alpha = 0.035 + horizon * 0.14 + twilightBand * 0.045;
-    alpha *= 1.0 - night * 0.26;
-    alpha *= mix(0.82, 1.0, uMode);
-    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.22));
+
+    // Below the astronomical horizon there is no ground mesh in an empty
+    // editor scene. Keep a continuous deep-atmosphere gradient there rather
+    // than exposing the near-black Scene.background.
+    vec3 belowHorizon = mix(
+      vec3(0.018, 0.030, 0.075),
+      vec3(0.055, 0.085, 0.16),
+      twilight * 0.52 + daylight * 0.18
+    );
+    color = mix(belowHorizon, color, upper);
+    float belowBlend = 1.0 - smoothstep(-0.28, 0.08, d.y);
+    float alpha = mix(0.96, 0.14 + horizon * 0.12 + twilightBand * 0.04, upper);
+    alpha = max(alpha, belowBlend * 0.88);
+    alpha *= mix(0.92, 1.0, uMode);
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.97));
   }
 `;const SUN_GLOW_FRAGMENT = /* glsl */`
   precision highp float;
@@ -404,7 +415,7 @@ export class Atmosphere {
         new ShaderMaterial({
           uniforms: {
             uTime: { value: 0 },
-            uCoverage: { value: 0.47 },
+            uCoverage: { value: 0.08 },
             uDepth: { value: layer === 0 ? 1.2 : 0.9 },
             uLayer: { value: layer },
             uSunDirection: { value: this.sunDirection.clone() },
@@ -460,7 +471,7 @@ export class Atmosphere {
     this.moon.name='Entity.Atmosphere.Moon';
     this.scene.add(this.moon);
     this.setSunDirection(this.sunDirection);
-    this.setCloudCoverage(0.47);
+    this.setCloudCoverage(0.08);
   }
 
   update(dt) {
@@ -471,9 +482,9 @@ export class Atmosphere {
 
   setPreset(name) {
     const presets={
-      day:{sun:[0.36,0.78,-0.51],turbidity:2.2,rayleigh:2.1,mie:0.0044,clouds:0.30,depth:0.92,moonEmissive:0.08,moonVisible:false},
-      dusk:{sun:[0.66,0.075,-0.74],turbidity:3.0,rayleigh:2.55,mie:0.0068,clouds:0.46,depth:1.12,moonEmissive:0.18,moonVisible:false},
-      night:{sun:[0.45,-0.28,-0.85],turbidity:2.0,rayleigh:1.35,mie:0.0014,clouds:0.30,depth:0.82,moonEmissive:0.68,moonVisible:true},
+      day:{sun:[0.36,0.78,-0.51],turbidity:2.2,rayleigh:2.1,mie:0.0044,clouds:0.08,depth:0.92,moonEmissive:0.08,moonVisible:false},
+      dusk:{sun:[0.66,0.075,-0.74],turbidity:3.0,rayleigh:2.55,mie:0.0068,clouds:0.08,depth:1.05,moonEmissive:0.18,moonVisible:false},
+      night:{sun:[0.45,-0.28,-0.85],turbidity:2.0,rayleigh:1.35,mie:0.0014,clouds:0.04,depth:0.82,moonEmissive:0.68,moonVisible:true},
     };
     const preset=presets[name];
     if(!preset) throw new RangeError(`Unknown atmosphere preset: ${name}`);

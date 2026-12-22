@@ -59,6 +59,12 @@ try {
     return metrics.includes("FPS") && !document.querySelector(".fatal-error");
   }, null, { timeout: 20_000 });
 
+  assert.equal(await page.locator("#editor-home").isVisible(), true, "project home must be the default screen");
+  assert.equal(await page.locator(".viewport-workspace").isVisible(), false, "3D viewport must stay hidden until SCENE is opened");
+  assert.equal(await page.locator("#viewport-center-hint").count(), 0, "the centered world-building hint must not exist");
+  await page.locator("#scene-mode-enter").click();
+  await page.waitForFunction(() => document.body.classList.contains("scene-mode") &&
+    document.querySelector("#viewport")?.clientWidth >= window.innerWidth - 4, null, { timeout: 5_000 });
   const gpu = await page.locator("#viewport").evaluate((canvas) => {
     const gl = canvas.getContext("webgl2");
     const parent = canvas.parentElement;
@@ -76,6 +82,8 @@ try {
   assert.ok(gpu.version);
   assert.ok(Math.abs(gpu.width - gpu.parentWidth) <= 4, "renderer width must follow the center viewport, not the full browser window");
   assert.ok(Math.abs(gpu.height - gpu.parentHeight) <= 4, "renderer height must follow the center viewport, not the full browser window");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#editor-home").isVisible(), true, "leaving SCENE must return to the project home");
 
   assert.equal(await page.locator("#scene-panel").isVisible(), true);
   assert.equal(await page.locator("#inspector-panel").isVisible(), true);

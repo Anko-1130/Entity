@@ -66,7 +66,7 @@ interface EditorState {
   grid: { visible: boolean };
   objects: EditorObject[];
   transform: TransformController;
-  create(kind: PrimitiveKind): Object3D;
+  create(kind: PrimitiveKind): EditorObject;
 }
 
 interface Preset {

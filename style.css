@@ -302,10 +302,14 @@ body.panels-hidden .viewport-workspace { grid-column: 1; }
   .toolbar { overflow-x: auto; overflow-y: hidden; gap: 7px; padding: 0 7px; scrollbar-width: none; }
   .toolbar::-webkit-scrollbar { display: none; }
   .transform-tools .tool-button { min-width: 48px; }
-  .tool-button { height: 30px; font-size: 9px; }
+  .tool-button { height: 30px; min-width: 32px; padding: 0 5px; gap: 0; font-size: 9px; }
+  .tool-button > span:not(.tool-symbol):not(.grid-icon) { display: none; }
   .toolbar-caption { display: none; }
-  .create-button { min-width: 33px; padding: 0 6px; }
-  .create-button span:last-child { display: none; }
+  .transform-tools .tool-button { min-width: 34px; }
+  .create-tools { gap: 1px; }
+  .create-button { min-width: 32px; padding: 0 5px; }
+  .create-button .tool-symbol { font-size: 16px; }
+  .viewport-tools .tool-button { min-width: 30px; padding: 0 4px; }
   .toolbar-separator { height: 20px; }
   .toolbar-spacer { min-width: 5px; }
   .workspace { position: relative; display: block; }

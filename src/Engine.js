@@ -19,7 +19,7 @@ export class Engine {
     this.scene = new Scene();
     this.scene.background = new Color(0x030611);
     this.camera = new PerspectiveCamera(58, viewportWidth / viewportHeight, 0.1, 2200);
-    this.camera.position.set(0, 15, 16);
+    this.camera.position.set(0, 10, 14);
     this.camera.lookAt(0, 0, 0);
     this.world = new World();
     this.world.addSystem(new TransformSyncSystem(), 0);

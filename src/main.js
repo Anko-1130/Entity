@@ -82,7 +82,7 @@ const gridMaterial = new ShaderMaterial({
       float major = gridLine(worldXZ / 10.0);
 
       float distanceToCamera = length(cameraPosition.xz - worldXZ);
-      float distanceFade = 1.0 - smoothstep(38.0, 260.0, distanceToCamera);
+      float distanceFade = 1.0 - smoothstep(22.0, 90.0, distanceToCamera);
       float minorAlpha = minor * 0.17;
       float majorAlpha = major * 0.46;
       float alpha = max(minorAlpha, majorAlpha) * distanceFade;
@@ -99,7 +99,7 @@ const gridMaterial = new ShaderMaterial({
   toneMapped: false,
 });
 
-const gridSurface = new Mesh(new PlaneGeometry(600, 600, 1, 1), gridMaterial);
+const gridSurface = new Mesh(new PlaneGeometry(240, 240, 1, 1), gridMaterial);
 gridSurface.name = 'Construction Grid · 1m / 10m';
 gridSurface.rotation.x = -Math.PI / 2;
 gridSurface.position.y = -0.012;

@@ -1,12 +1,12 @@
 import '../style.css';
 import {
   BoxGeometry,
-  GridHelper,
   Group,
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
   Raycaster,
+  ShaderMaterial,
   SphereGeometry,
   Vector2,
   Vector3,
@@ -55,26 +55,62 @@ controls.maxPolarAngle = Math.PI * 0.495;
 const grid = new Group();
 grid.name = 'Entity.Editor.Grid';
 
-const minorGrid = new GridHelper(600, 600, 0x7bbad2, 0x506d84);
-minorGrid.name = 'Minor Grid · 1m';
-minorGrid.position.y = -0.012;
-minorGrid.material.transparent = true;
-minorGrid.material.opacity = 0.22;
-minorGrid.material.depthWrite = false;
-minorGrid.material.toneMapped = false;
+const gridMaterial = new ShaderMaterial({
+  name: 'Entity.Editor.ConstructionGrid',
+  uniforms: {},
+  vertexShader: /* glsl */`
+    varying vec3 vWorldPosition;
+    void main() {
+      vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+      vWorldPosition = worldPosition.xyz;
+      gl_Position = projectionMatrix * viewMatrix * worldPosition;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    precision highp float;
+    varying vec3 vWorldPosition;
 
-const majorGrid = new GridHelper(600, 60, 0x8be0f1, 0x67869e);
-majorGrid.name = 'Major Grid · 10m';
-majorGrid.position.y = -0.006;
-majorGrid.material.transparent = true;
-majorGrid.material.opacity = 0.48;
-majorGrid.material.depthWrite = false;
-majorGrid.material.toneMapped = false;
+    float gridLine(vec2 coordinate) {
+      vec2 derivative = max(fwidth(coordinate), vec2(0.0001));
+      vec2 distanceToLine = abs(fract(coordinate - 0.5) - 0.5) / derivative;
+      return 1.0 - min(min(distanceToLine.x, distanceToLine.y), 1.0);
+    }
 
-grid.add(minorGrid, majorGrid);
-grid.traverse((helper) => helper.layers.set(31));
+    void main() {
+      vec2 worldXZ = vWorldPosition.xz;
+      float minor = gridLine(worldXZ);
+      float major = gridLine(worldXZ / 10.0);
+
+      float distanceToCamera = length(cameraPosition.xz - worldXZ);
+      float distanceFade = 1.0 - smoothstep(38.0, 260.0, distanceToCamera);
+      float minorAlpha = minor * 0.17;
+      float majorAlpha = major * 0.46;
+      float alpha = max(minorAlpha, majorAlpha) * distanceFade;
+
+      vec3 minorColor = vec3(0.20, 0.34, 0.47);
+      vec3 majorColor = vec3(0.30, 0.70, 0.83);
+      vec3 color = mix(minorColor, majorColor, clamp(majorAlpha * 2.2, 0.0, 1.0));
+      gl_FragColor = vec4(color, alpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  depthTest: true,
+  toneMapped: false,
+});
+
+const gridSurface = new Mesh(new PlaneGeometry(600, 600, 1, 1), gridMaterial);
+gridSurface.name = 'Construction Grid · 1m / 10m';
+gridSurface.rotation.x = -Math.PI / 2;
+gridSurface.position.y = -0.012;
+gridSurface.frustumCulled = false;
+gridSurface.castShadow = false;
+gridSurface.receiveShadow = false;
+gridSurface.layers.set(31);
+grid.add(gridSurface);
+grid.layers.set(31);
 engine.camera.layers.enable(31);
-engine.add(grid);
+engine.scene.add(grid);
 
 const transform = new TransformControls(engine.camera, canvas);
 transform.setMode('translate');

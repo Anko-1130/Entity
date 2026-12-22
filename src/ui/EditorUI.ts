@@ -340,14 +340,20 @@ export class EditorUI {
 
   private toggleGrid(): void {
     this.editor.grid.visible = !this.editor.grid.visible;
-    const button = element<HTMLButtonElement>("grid-toggle");
-    button.classList.toggle("is-active", this.editor.grid.visible);
-    button.setAttribute("aria-pressed", String(this.editor.grid.visible));
+    const buttons = [
+      element<HTMLButtonElement>("grid-toggle"),
+      element<HTMLButtonElement>("scene-grid-toggle"),
+    ];
+    for (const button of buttons) {
+      button.classList.toggle("is-active", this.editor.grid.visible);
+      button.setAttribute("aria-pressed", String(this.editor.grid.visible));
+    }
     this.showToast(this.editor.grid.visible ? "グリッドを表示しました" : "グリッドを非表示にしました");
   }
 
   private setSceneMode(active: boolean): void {
     document.body.classList.toggle("scene-mode", active);
+    if (active) this.setInspectorTab("environment");
     this.setSceneSettingsOpen(false);
     element<HTMLButtonElement>("scene-mode-enter").setAttribute("aria-pressed", String(active));
     requestAnimationFrame(() => {
@@ -396,6 +402,7 @@ export class EditorUI {
     element<HTMLButtonElement>("scene-create").addEventListener("click", () => this.addObject("box"), { signal });
 
     element<HTMLButtonElement>("grid-toggle").addEventListener("click", () => this.toggleGrid(), { signal });
+    element<HTMLButtonElement>("scene-grid-toggle").addEventListener("click", () => this.toggleGrid(), { signal });
     element<HTMLButtonElement>("scene-mode-enter").addEventListener("click", () => this.setSceneMode(true), { signal });
     element<HTMLButtonElement>("scene-settings-toggle").addEventListener("click", () => {
       this.setSceneSettingsOpen(!document.body.classList.contains("scene-settings-open"));

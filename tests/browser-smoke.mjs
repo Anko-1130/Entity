@@ -46,6 +46,7 @@ try {
   browser.on("disconnected", () => browserEvents.push("browser-disconnected"));
   page.on("pageerror", (error) => pageErrors.push(error.stack ?? error.message));
   page.on("crash", () => browserEvents.push("page-crashed"));
+  page.on("webglcontextlost", () => browserEvents.push("webgl-context-lost"));
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
@@ -90,6 +91,7 @@ try {
   await page.screenshot({ path: `${screenshotDir}/desktop-editor-night.png`, animations: "disabled" });
 
   await page.locator("#create-box").click();
+  await page.waitForTimeout(250);
   assert.equal(await page.locator("#object-tree .tree-object").count(), 1, "box creation must add an object to the hierarchy");
   assert.equal(await page.locator("#object-view").isVisible(), true, "creating an object must open its inspector");
   assert.equal(await page.locator("#object-properties").isVisible(), true);

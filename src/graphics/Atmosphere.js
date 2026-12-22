@@ -88,20 +88,20 @@ const STAR_FRAGMENT = /* glsl */`
     float innerArm = exp(-pow((latitude - warp * 0.55) / 0.082, 2.0));
     float silverRim = innerArm * smoothstep(0.34, 0.73, filaments) * (1.0 - dustLanes);
 
-    vec3 abyssBlue = vec3(0.012, 0.028, 0.105);
-    vec3 cobaltGas = vec3(0.035, 0.16, 0.48);
-    vec3 arcticCyan = vec3(0.075, 0.43, 0.72);
-    vec3 silverCloud = vec3(0.38, 0.53, 0.72);
-    vec3 violetGas = vec3(0.18, 0.13, 0.42);
+    vec3 abyssBlue = vec3(0.006, 0.018, 0.075);
+    vec3 cobaltGas = vec3(0.012, 0.075, 0.32);
+    vec3 arcticCyan = vec3(0.025, 0.30, 0.70);
+    vec3 silverCloud = vec3(0.20, 0.36, 0.60);
+    vec3 violetGas = vec3(0.095, 0.075, 0.30);
     vec3 nebulaColor = mix(abyssBlue, cobaltGas, smoothstep(0.27, 0.66, clouds));
     nebulaColor = mix(nebulaColor, arcticCyan, smoothstep(0.43, 0.74, filaments) * 0.72);
-    nebulaColor = mix(nebulaColor, silverCloud, smoothstep(0.48, 0.78, broad) * 0.54);
+    nebulaColor = mix(nebulaColor, silverCloud, smoothstep(0.48, 0.78, broad) * 0.38);
     nebulaColor = mix(nebulaColor, violetGas, smoothstep(0.57, 0.84, dustNoise) * 0.24);
-    nebulaColor = mix(nebulaColor, vec3(0.48, 0.64, 0.82), galacticCore * 0.68);
+    nebulaColor = mix(nebulaColor, vec3(0.28, 0.45, 0.70), galacticCore * 0.58);
 
-    float galacticEmission = nebula * (0.82 + galacticCore * 0.82 + silverRim * 0.42);
-    vec3 galaxyLight = nebulaColor * galacticEmission * uGalaxyIntensity;
-    galaxyLight += vec3(0.10, 0.25, 0.48) * silverRim * nebula * uGalaxyIntensity * 0.42;
+    float galacticEmission = clamp(nebula * (0.62 + galacticCore * 0.42 + silverRim * 0.22), 0.0, 0.82);
+    vec3 galaxyLight = nebulaColor * galacticEmission * uGalaxyIntensity * 0.78;
+    galaxyLight += vec3(0.045, 0.14, 0.32) * silverRim * nebula * uGalaxyIntensity * 0.32;
 
     // Direction-space cells cover the complete celestial sphere. A 292-cell
     // angular frequency with 6% occupancy yields approximately 60k faint stars.

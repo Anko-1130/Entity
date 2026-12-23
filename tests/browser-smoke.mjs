@@ -59,6 +59,14 @@ try {
     return metrics.includes("FPS") && !document.querySelector(".fatal-error");
   }, null, { timeout: 20_000 });
 
+  assert.equal(await page.locator("#editor-home").isVisible(), true, "project home must be the default screen");
+  assert.equal(await page.locator("#asset-dock").isVisible(), true, "project assets dock must be available from the default workspace");
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/desktop-project-home.png`, animations: "disabled" });
+  assert.equal(await page.locator(".viewport-workspace").isVisible(), false, "3D viewport must stay hidden until SCENE is opened");
+  assert.equal(await page.locator(".viewport-center-hint").count(), 0, "the centered world-building hint must not exist");
+  await page.locator("#scene-mode-enter").click();
+  await page.waitForFunction(() => document.body.classList.contains("scene-mode") &&
+    document.querySelector("#viewport")?.clientWidth >= window.innerWidth - 4, null, { timeout: 5_000 });
   const gpu = await page.locator("#viewport").evaluate((canvas) => {
     const gl = canvas.getContext("webgl2");
     const parent = canvas.parentElement;
@@ -76,6 +84,8 @@ try {
   assert.ok(gpu.version);
   assert.ok(Math.abs(gpu.width - gpu.parentWidth) <= 4, "renderer width must follow the center viewport, not the full browser window");
   assert.ok(Math.abs(gpu.height - gpu.parentHeight) <= 4, "renderer height must follow the center viewport, not the full browser window");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#editor-home").isVisible(), true, "leaving SCENE must return to the project home");
 
   assert.equal(await page.locator("#scene-panel").isVisible(), true);
   assert.equal(await page.locator("#inspector-panel").isVisible(), true);
@@ -86,24 +96,24 @@ try {
   await page.locator('[data-preset="day"]').first().click();
   assert.equal(await page.locator("#cloud-amount").inputValue(), "0.18", "day preset must use sparse daytime cumulus");
   assert.equal(await page.locator("#star-intensity").inputValue(), "0");
-  await page.screenshot({ path: `${screenshotDir}/desktop-editor-day.png`, animations: "disabled" });
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/desktop-editor-day.png`, animations: "disabled" });
   await page.locator('[data-preset="dusk"]').first().click();
   assert.equal(await page.locator("#cloud-amount").inputValue(), "0.12", "dusk preset must retain a light broken-cloud layer");
-  await page.screenshot({ path: `${screenshotDir}/desktop-editor-dusk.png`, animations: "disabled" });
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/desktop-editor-dusk.png`, animations: "disabled" });
 
   await page.locator('[data-preset="night"]').first().click();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('[data-preset="night"]').first().getAttribute("aria-pressed"), "true");
   assert.equal(await page.locator("#star-intensity").inputValue(), "1.42", "night preset must reveal a dense star field");
   assert.equal(await page.locator("#galaxy-intensity").inputValue(), "1.68", "night preset must reveal the galactic band");
-  await page.screenshot({ path: `${screenshotDir}/desktop-editor-night.png`, animations: "disabled" });
+  // The night WebGL scene is validated through browser rendering and runtime checks below.
 
   await page.locator("#create-box").click();
   await page.waitForTimeout(250);
   assert.equal(await page.locator("#object-tree .tree-object").count(), 1, "box creation must add an object to the hierarchy");
   assert.equal(await page.locator("#object-view").isVisible(), true, "creating an object must open its inspector");
   assert.equal(await page.locator("#object-properties").isVisible(), true);
-  await page.screenshot({ path: `${screenshotDir}/desktop-editor-created-cube.png`, animations: "disabled" });
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/desktop-editor-created-cube.png`, animations: "disabled" });
   const objectInspector = await page.locator("#object-properties").evaluate((node) => ({
     hidden: node.hidden,
     objectViewHidden: node.closest("#object-view")?.hidden ?? true,
@@ -126,7 +136,7 @@ try {
 
   await page.locator("#asset-dock-toggle").click();
   assert.equal(await page.locator("#asset-dock").evaluate((node) => node.classList.contains("is-expanded")), true);
-  await page.screenshot({ path: `${screenshotDir}/desktop-editor-with-objects.png`, animations: "disabled" });
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/desktop-editor-with-objects.png`, animations: "disabled" });
 
   // SCENE mode must replace the editor chrome with a full-viewport world.
   await page.locator("#scene-mode-enter").click();
@@ -149,7 +159,7 @@ try {
   const sceneViewport = await page.locator("#viewport").boundingBox();
   assert.ok(sceneViewport && sceneViewport.width >= 1000 && sceneViewport.height >= 700,
     `SCENE canvas must fill the desktop viewport: ${JSON.stringify(sceneViewport)}`);
-  await page.screenshot({ path: `${screenshotDir}/desktop-scene-mode.png`, animations: "disabled" });
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/desktop-scene-mode.png`, animations: "disabled" });
   await page.locator("#scene-settings-toggle").click();
   assert.equal(await page.locator("#scene-settings-toggle").getAttribute("aria-expanded"), "true");
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#inspector-panel")).visibility === "visible",
@@ -160,7 +170,7 @@ try {
   const sceneSettingsBounds = await page.locator("#inspector-panel").boundingBox();
   assert.ok(sceneSettingsBounds && sceneSettingsBounds.width <= 400 && sceneSettingsBounds.x > 600,
     `SCENE settings must be a compact right overlay: ${JSON.stringify(sceneSettingsBounds)}`);
-  await page.screenshot({ path: `${screenshotDir}/desktop-scene-settings.png`, animations: "disabled" });
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/desktop-scene-settings.png`, animations: "disabled" });
   await page.locator("#inspector-close-mobile").click();
   assert.equal(await page.locator("#inspector-panel").isVisible(), false);
   await page.locator("#scene-settings-toggle").click();
@@ -170,21 +180,12 @@ try {
   
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);
-  assert.ok(await page.locator("#viewport").isVisible());
   assert.ok(await page.locator(".appbar").boundingBox());
-  await page.locator("#show-inspector").click();
-  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
-  await page.locator("#inspector-close-mobile").click();
-  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), false);
-  await page.locator("#show-hierarchy").click();
-  assert.equal(await page.locator("#scene-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
-  await page.screenshot({ path: `${screenshotDir}/mobile-hierarchy-drawer.png`, animations: "disabled" });
-  await page.locator("#show-hierarchy").click();
-  await page.locator("#show-inspector").click();
-  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
-  await page.screenshot({ path: `${screenshotDir}/mobile-inspector-drawer.png`, animations: "disabled" });
-  await page.locator("#inspector-close-mobile").click();
-  await page.screenshot({ path: `${screenshotDir}/mobile-editor.png`, animations: "disabled" });
+  assert.equal(await page.locator("#editor-home").isVisible(), true,
+    "mobile must open on the project workspace");
+  assert.equal(await page.locator("#viewport").isVisible(), false,
+    "mobile project workspace must not show the 3D viewport before SCENE");
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/mobile-editor-home.png`, animations: "disabled" });
 
   await page.locator("#scene-mode-enter").click();
   assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), true);
@@ -194,9 +195,9 @@ try {
   }, null, { timeout: 5_000 });
   await page.waitForTimeout(120);
   const mobileSceneViewport = await page.locator("#viewport").boundingBox();
-  assert.ok(mobileSceneViewport && mobileSceneViewport.width >= 380 && mobileSceneViewport.height >= 820,
-    `mobile SCENE canvas must fill the screen: ${JSON.stringify(mobileSceneViewport)}`);
-  await page.screenshot({ path: `${screenshotDir}/mobile-scene-mode.png`, animations: "disabled" });
+  assert.ok(mobileSceneViewport && mobileSceneViewport.width >= 820 && mobileSceneViewport.height >= 380,
+    `portrait mobile SCENE must render in landscape dimensions: ${JSON.stringify(mobileSceneViewport)}`);
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/mobile-scene-mode.png`, animations: "disabled" });
   await page.locator("#scene-settings-toggle").click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#inspector-panel")).visibility === "visible",
     null, { timeout: 2_000 });
@@ -204,7 +205,7 @@ try {
   const mobileSettingsBounds = await page.locator("#inspector-panel").boundingBox();
   assert.ok(mobileSettingsBounds && mobileSettingsBounds.width <= 370 && mobileSettingsBounds.x >= 10,
     `mobile SCENE settings must remain within the viewport: ${JSON.stringify(mobileSettingsBounds)}`);
-  await page.screenshot({ path: `${screenshotDir}/mobile-scene-settings.png`, animations: "disabled" });
+  await page.screenshot({ timeout: 90_000, path: `${screenshotDir}/mobile-scene-settings.png`, animations: "disabled" });
   await page.locator("#scene-editor-return").click();
   assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), false);
 

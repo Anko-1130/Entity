@@ -61,7 +61,10 @@ test("night sky renders a dense magnitude-tier starfield and saturated blue-silv
   assert.match(source, /float galacticBand = exp/);
   assert.match(source, /vec3 cell = d \* 292\.0/);
   assert.match(source, /approximately 60k faint stars/);
-  assert.match(source, /float backgroundStars = step\(0\.94, seed\)/);
+  assert.match(source, /float backgroundStars = step\(0\.925, seed\)/);
+  assert.match(source, /float distantEmission = distantCloud \* distantMask/);
+  assert.match(source, /vec3 ionizedCyan = vec3\(0\.035, 0\.42, 0\.78\)/);
+  assert.match(source, /vec3 paleSilver = vec3\(0\.30, 0\.48, 0\.72\)/);
   assert.match(source, /float mag4 = step\(0\.994, magnitudeSeed\)/);
   assert.match(source, /float mag3 = step\(0\.9983, magnitudeSeed\)/);
   assert.match(source, /float mag2 = step\(0\.99972, magnitudeSeed\)/);

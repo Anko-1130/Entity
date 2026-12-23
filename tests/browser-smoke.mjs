@@ -180,21 +180,12 @@ try {
   
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);
-  assert.ok(await page.locator("#viewport").isVisible());
   assert.ok(await page.locator(".appbar").boundingBox());
-  await page.locator("#show-inspector").click();
-  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
-  await page.locator("#inspector-close-mobile").click();
-  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), false);
-  await page.locator("#show-hierarchy").click();
-  assert.equal(await page.locator("#scene-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
-  await page.screenshot({ path: `${screenshotDir}/mobile-hierarchy-drawer.png`, animations: "disabled" });
-  await page.locator("#show-hierarchy").click();
-  await page.locator("#show-inspector").click();
-  assert.equal(await page.locator("#inspector-panel").evaluate((node) => node.classList.contains("mobile-open")), true);
-  await page.screenshot({ path: `${screenshotDir}/mobile-inspector-drawer.png`, animations: "disabled" });
-  await page.locator("#inspector-close-mobile").click();
-  await page.screenshot({ path: `${screenshotDir}/mobile-editor.png`, animations: "disabled" });
+  assert.equal(await page.locator("#editor-home").isVisible(), true,
+    "mobile must open on the project workspace");
+  assert.equal(await page.locator("#viewport").isVisible(), false,
+    "mobile project workspace must not show the 3D viewport before SCENE");
+  await page.screenshot({ path: `${screenshotDir}/mobile-editor-home.png`, animations: "disabled" });
 
   await page.locator("#scene-mode-enter").click();
   assert.equal(await page.evaluate(() => document.body.classList.contains("scene-mode")), true);
